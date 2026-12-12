@@ -1,0 +1,552 @@
+<?xml version="1.0" ?>
+<sdf version="1.8">
+  <world name="bms_world">
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <scene>
+      <ambient>0.24 0.26 0.30 1</ambient>
+      <background>0.08 0.10 0.13 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <!-- إضاءة محيطية ناعمة لإبراز الحواف والظلال دون طغيان على مصابيح الغرف -->
+    <light type="directional" name="soft_ambient_sun">
+      <cast_shadows>false</cast_shadows>
+      <pose>0 -8 12 0 0 0</pose>
+      <diffuse>0.28 0.30 0.35 1</diffuse>
+      <specular>0.12 0.12 0.14 1</specular>
+      <direction>-0.25 0.45 -0.85</direction>
+    </light>
+
+    <!-- ================= المصابيح الثلاثة (العقد الموحد لحنين) ================= -->
+    <light type="point" name="light_Z1">
+      <pose>-2.5 1.5 3.35 0 0 0</pose>
+      <diffuse>1.0 0.95 0.85 1</diffuse>
+      <specular>0.5 0.48 0.44 1</specular>
+      <attenuation><range>12.0</range><constant>0.16</constant><linear>0.13</linear><quadratic>0.035</quadratic></attenuation>
+      <cast_shadows>true</cast_shadows>
+    </light>
+
+    <light type="point" name="light_Z2">
+      <pose>2.5 1.5 3.35 0 0 0</pose>
+      <diffuse>1.0 0.96 0.88 1</diffuse>
+      <specular>0.5 0.48 0.45 1</specular>
+      <attenuation><range>12.0</range><constant>0.16</constant><linear>0.13</linear><quadratic>0.035</quadratic></attenuation>
+      <cast_shadows>true</cast_shadows>
+    </light>
+
+    <light type="point" name="light_Z3">
+      <pose>0.0 -2.5 3.35 0 0 0</pose>
+      <diffuse>0.88 0.94 1.0 1</diffuse>
+      <specular>0.4 0.45 0.5 1</specular>
+      <attenuation><range>14.0</range><constant>0.18</constant><linear>0.11</linear><quadratic>0.03</quadratic></attenuation>
+      <cast_shadows>true</cast_shadows>
+    </light>
+
+    <!-- ================= أرضية استوديو داكنة لإخفاء الشبكة ================= -->
+    <model name="studio_ground">
+      <static>true</static>
+      <link name="ground_link">
+        <visual name="ground_vis">
+          <pose>0 0 -0.05 0 0 0</pose>
+          <geometry><box><size>60 60 0.1</size></box></geometry>
+          <material>
+            <ambient>0.10 0.12 0.15 1</ambient>
+            <diffuse>0.12 0.14 0.17 1</diffuse>
+            <pbr><metal><roughness>0.92</roughness><metalness>0.0</metalness></metal></pbr>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================= الهيكل المعماري الاحترافي (ارتفاع الجدران 3.6 م) ================= -->
+    <model name="bms_architecture">
+      <static>true</static>
+      <link name="building">
+
+        <!-- قاعدة معمارية -->
+        <visual name="plinth">
+          <pose>0 0 0.04 0 0 0</pose>
+          <geometry><box><size>10.5 8.5 0.08</size></box></geometry>
+          <material><ambient>0.18 0.20 0.23 1</ambient><diffuse>0.21 0.23 0.26 1</diffuse></material>
+        </visual>
+
+        <!-- الأرضيات (السطح العلوي عند Z = 0.10) -->
+        <!-- Z1 المكاتب: باركيه خشبي دافئ -->
+        <visual name="floor_Z1">
+          <pose>-2.5 1.5 0.09 0 0 0</pose>
+          <geometry><box><size>5.0 5.0 0.02</size></box></geometry>
+          <material>
+            <ambient>0.56 0.40 0.26 1</ambient>
+            <diffuse>0.64 0.46 0.30 1</diffuse>
+            <pbr><metal><roughness>0.42</roughness><metalness>0.05</metalness></metal></pbr>
+          </material>
+        </visual>
+        <visual name="rug_Z1">
+          <pose>-2.5 1.05 0.102 0 0 0</pose>
+          <geometry><box><size>2.9 1.9 0.006</size></box></geometry>
+          <material><ambient>0.30 0.33 0.37 1</ambient><diffuse>0.34 0.37 0.41 1</diffuse></material>
+        </visual>
+
+        <!-- Z2 القاعة: موكيت كحلي-رمادي + سجادة داخلية -->
+        <visual name="floor_Z2">
+          <pose>2.5 1.5 0.09 0 0 0</pose>
+          <geometry><box><size>5.0 5.0 0.02</size></box></geometry>
+          <material>
+            <ambient>0.22 0.27 0.34 1</ambient>
+            <diffuse>0.26 0.32 0.40 1</diffuse>
+            <pbr><metal><roughness>0.92</roughness><metalness>0.0</metalness></metal></pbr>
+          </material>
+        </visual>
+        <visual name="rug_Z2">
+          <pose>2.5 1.5 0.102 0 0 0</pose>
+          <geometry><box><size>3.5 2.5 0.006</size></box></geometry>
+          <material><ambient>0.33 0.38 0.46 1</ambient><diffuse>0.37 0.43 0.51 1</diffuse></material>
+        </visual>
+
+        <!-- Z3 الممر: بورسلان لامع + مسار وسطي -->
+        <visual name="floor_Z3">
+          <pose>0.0 -2.5 0.09 0 0 0</pose>
+          <geometry><box><size>10.0 3.0 0.02</size></box></geometry>
+          <material>
+            <ambient>0.78 0.78 0.76 1</ambient>
+            <diffuse>0.85 0.84 0.81 1</diffuse>
+            <pbr><metal><roughness>0.20</roughness><metalness>0.08</metalness></metal></pbr>
+          </material>
+        </visual>
+        <visual name="corridor_runner">
+          <pose>0.0 -2.5 0.102 0 0 0</pose>
+          <geometry><box><size>9.0 1.05 0.005</size></box></geometry>
+          <material><ambient>0.60 0.62 0.66 1</ambient><diffuse>0.65 0.67 0.71 1</diffuse></material>
+        </visual>
+
+        <!-- الجدران الرئيسية بارتفاع 3.60 م (من Z=0.10 إلى Z=3.70) -->
+        <visual name="wall_back">
+          <pose>0 4.0 1.90 0 0 0</pose>
+          <geometry><box><size>10.2 0.20 3.60</size></box></geometry>
+          <material><ambient>0.86 0.85 0.82 1</ambient><diffuse>0.93 0.92 0.89 1</diffuse><pbr><metal><roughness>0.85</roughness></metal></pbr></material>
+        </visual>
+        <visual name="wall_left">
+          <pose>-5.0 0.0 1.90 0 0 0</pose>
+          <geometry><box><size>0.20 8.0 3.60</size></box></geometry>
+          <material><ambient>0.84 0.84 0.82 1</ambient><diffuse>0.90 0.90 0.88 1</diffuse><pbr><metal><roughness>0.85</roughness></metal></pbr></material>
+        </visual>
+        <visual name="wall_right">
+          <pose>5.0 0.0 1.90 0 0 0</pose>
+          <geometry><box><size>0.20 8.0 3.60</size></box></geometry>
+          <material><ambient>0.84 0.84 0.82 1</ambient><diffuse>0.90 0.90 0.88 1</diffuse><pbr><metal><roughness>0.85</roughness></metal></pbr></material>
+        </visual>
+        <visual name="wall_mid">
+          <pose>0.0 1.5 1.90 0 0 0</pose>
+          <geometry><box><size>0.18 5.0 3.60</size></box></geometry>
+          <material><ambient>0.82 0.83 0.85 1</ambient><diffuse>0.89 0.90 0.91 1</diffuse><pbr><metal><roughness>0.85</roughness></metal></pbr></material>
+        </visual>
+
+        <!-- حواف معمارية داكنة أعلى الجدران (Cutaway Cap) لمظهر احترافي نظيف -->
+        <visual name="cap_back"><pose>0 4.0 3.72 0 0 0</pose><geometry><box><size>10.22 0.22 0.04</size></box></geometry><material><ambient>0.14 0.16 0.19 1</ambient></material></visual>
+        <visual name="cap_left"><pose>-5.0 0.0 3.72 0 0 0</pose><geometry><box><size>0.22 8.02 0.04</size></box></geometry><material><ambient>0.14 0.16 0.19 1</ambient></material></visual>
+        <visual name="cap_right"><pose>5.0 0.0 3.72 0 0 0</pose><geometry><box><size>0.22 8.02 0.04</size></box></geometry><material><ambient>0.14 0.16 0.19 1</ambient></material></visual>
+        <visual name="cap_mid"><pose>0.0 1.5 3.72 0 0 0</pose><geometry><box><size>0.20 5.0 0.04</size></box></geometry><material><ambient>0.14 0.16 0.19 1</ambient></material></visual>
+
+        <!-- حافة أمامية منخفضة لإطار المقطع -->
+        <visual name="front_curb">
+          <pose>0.0 -4.0 0.18 0 0 0</pose>
+          <geometry><box><size>10.2 0.20 0.16</size></box></geometry>
+          <material><ambient>0.18 0.20 0.24 1</ambient><diffuse>0.22 0.24 0.28 1</diffuse></material>
+        </visual>
+
+        <!-- نعلة الجدران (Baseboards) -->
+        <visual name="base_back"><pose>0 3.88 0.17 0 0 0</pose><geometry><box><size>9.8 0.03 0.14</size></box></geometry><material><ambient>0.16 0.17 0.20 1</ambient></material></visual>
+        <visual name="base_left"><pose>-4.88 0.0 0.17 0 0 0</pose><geometry><box><size>0.03 7.8 0.14</size></box></geometry><material><ambient>0.16 0.17 0.20 1</ambient></material></visual>
+        <visual name="base_right"><pose>4.88 0.0 0.17 0 0 0</pose><geometry><box><size>0.03 7.8 0.14</size></box></geometry><material><ambient>0.16 0.17 0.20 1</ambient></material></visual>
+        <visual name="base_mid_L"><pose>-0.10 1.5 0.17 0 0 0</pose><geometry><box><size>0.02 4.8 0.14</size></box></geometry><material><ambient>0.16 0.17 0.20 1</ambient></material></visual>
+        <visual name="base_mid_R"><pose>0.10 1.5 0.17 0 0 0</pose><geometry><box><size>0.02 4.8 0.14</size></box></geometry><material><ambient>0.16 0.17 0.20 1</ambient></material></visual>
+
+        <!-- جدار شرائح خشبية ديكورية خلف شاشة القاعة Z2 -->
+        <visual name="slat_1"><pose>1.15 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_2"><pose>1.42 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_3"><pose>1.69 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_4"><pose>1.96 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_5"><pose>2.23 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_6"><pose>2.50 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_7"><pose>2.77 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_8"><pose>3.04 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_9"><pose>3.31 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_10"><pose>3.58 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+        <visual name="slat_11"><pose>3.85 3.88 1.90 0 0 0</pose><geometry><box><size>0.08 0.05 3.45</size></box></geometry><material><ambient>0.44 0.29 0.17 1</ambient><diffuse>0.52 0.34 0.20 1</diffuse></material></visual>
+
+        <!-- ================= الواجهة الزجاجية العالية بين الممر والغرف (3.6 م) ================= -->
+        <visual name="alu_top"><pose>0 -1.0 3.65 0 0 0</pose><geometry><box><size>10.0 0.13 0.10</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+        <visual name="alu_mid_bar"><pose>0 -1.0 2.35 0 0 0</pose><geometry><box><size>10.0 0.10 0.08</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+        <visual name="alu_post_1"><pose>-3.10 -1.0 1.90 0 0 0</pose><geometry><box><size>0.08 0.13 3.60</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+        <visual name="alu_post_2"><pose>-1.90 -1.0 1.90 0 0 0</pose><geometry><box><size>0.08 0.13 3.60</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+        <visual name="alu_post_mid"><pose>0.0 -1.0 1.90 0 0 0</pose><geometry><box><size>0.16 0.16 3.60</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+        <visual name="alu_post_3"><pose>1.90 -1.0 1.90 0 0 0</pose><geometry><box><size>0.08 0.13 3.60</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+        <visual name="alu_post_4"><pose>3.10 -1.0 1.90 0 0 0</pose><geometry><box><size>0.08 0.13 3.60</size></box></geometry><material><ambient>0.12 0.13 0.16 1</ambient><pbr><metal><roughness>0.28</roughness><metalness>0.82</metalness></metal></pbr></material></visual>
+
+        <!-- ألواح الزجاج الشفاف الممتدة للسقف -->
+        <visual name="glass_1"><pose>-4.02 -1.0 1.88 0 0 0</pose><geometry><box><size>1.76 0.03 3.48</size></box></geometry><material><ambient>0.55 0.78 0.88 0.22</ambient><diffuse>0.55 0.78 0.88 0.22</diffuse><pbr><metal><roughness>0.05</roughness></metal></pbr></material></visual>
+        <visual name="glass_2"><pose>-0.97 -1.0 1.88 0 0 0</pose><geometry><box><size>1.76 0.03 3.48</size></box></geometry><material><ambient>0.55 0.78 0.88 0.22</ambient><diffuse>0.55 0.78 0.88 0.22</diffuse><pbr><metal><roughness>0.05</roughness></metal></pbr></material></visual>
+        <visual name="glass_3"><pose>0.97 -1.0 1.88 0 0 0</pose><geometry><box><size>1.76 0.03 3.48</size></box></geometry><material><ambient>0.55 0.78 0.88 0.22</ambient><diffuse>0.55 0.78 0.88 0.22</diffuse><pbr><metal><roughness>0.05</roughness></metal></pbr></material></visual>
+        <visual name="glass_4"><pose>4.02 -1.0 1.88 0 0 0</pose><geometry><box><size>1.76 0.03 3.48</size></box></geometry><material><ambient>0.55 0.78 0.88 0.22</ambient><diffuse>0.55 0.78 0.88 0.22</diffuse><pbr><metal><roughness>0.05</roughness></metal></pbr></material></visual>
+
+        <!-- شريط زجاج مصنفر للخصوصية على مستوى النظر (تفصيل مكاتب احترافي) -->
+        <visual name="frost_1"><pose>-4.02 -1.0 1.35 0 0 0</pose><geometry><box><size>1.74 0.035 0.42</size></box></geometry><material><ambient>0.88 0.93 0.96 0.42</ambient><diffuse>0.88 0.93 0.96 0.42</diffuse></material></visual>
+        <visual name="frost_2"><pose>-0.97 -1.0 1.35 0 0 0</pose><geometry><box><size>1.74 0.035 0.42</size></box></geometry><material><ambient>0.88 0.93 0.96 0.42</ambient><diffuse>0.88 0.93 0.96 0.42</diffuse></material></visual>
+        <visual name="frost_3"><pose>0.97 -1.0 1.35 0 0 0</pose><geometry><box><size>1.74 0.035 0.42</size></box></geometry><material><ambient>0.88 0.93 0.96 0.42</ambient><diffuse>0.88 0.93 0.96 0.42</diffuse></material></visual>
+        <visual name="frost_4"><pose>4.02 -1.0 1.35 0 0 0</pose><geometry><box><size>1.74 0.035 0.42</size></box></geometry><material><ambient>0.88 0.93 0.96 0.42</ambient><diffuse>0.88 0.93 0.96 0.42</diffuse></material></visual>
+
+        <!-- الزجاج العلوي فوق البابين -->
+        <visual name="transom_Z1"><pose>-2.5 -1.0 2.995 0 0 0</pose><geometry><box><size>1.12 0.03 1.21</size></box></geometry><material><ambient>0.55 0.78 0.88 0.22</ambient><diffuse>0.55 0.78 0.88 0.22</diffuse></material></visual>
+        <visual name="transom_Z2"><pose>2.5 -1.0 2.995 0 0 0</pose><geometry><box><size>1.12 0.03 1.21</size></box></geometry><material><ambient>0.55 0.78 0.88 0.22</ambient><diffuse>0.55 0.78 0.88 0.22</diffuse></material></visual>
+
+        <!-- أبواب خشب جوزي فخمة بمقابض ستانلس (ارتفاع 2.20 م) -->
+        <visual name="door_Z1_leaf"><pose>-2.68 -0.62 1.20 0 0 0.785</pose><geometry><box><size>1.08 0.05 2.20</size></box></geometry><material><ambient>0.36 0.22 0.13 1</ambient><diffuse>0.44 0.28 0.16 1</diffuse><pbr><metal><roughness>0.38</roughness></metal></pbr></material></visual>
+        <visual name="door_Z1_handle"><pose>-2.38 -0.32 1.12 0 0 0.785</pose><geometry><box><size>0.035 0.12 0.36</size></box></geometry><material><ambient>0.78 0.80 0.84 1</ambient><pbr><metal><roughness>0.18</roughness><metalness>0.92</metalness></metal></pbr></material></visual>
+
+        <visual name="door_Z2_leaf"><pose>2.32 -0.62 1.20 0 0 0.785</pose><geometry><box><size>1.08 0.05 2.20</size></box></geometry><material><ambient>0.36 0.22 0.13 1</ambient><diffuse>0.44 0.28 0.16 1</diffuse><pbr><metal><roughness>0.38</roughness></metal></pbr></material></visual>
+        <visual name="door_Z2_handle"><pose>2.62 -0.32 1.12 0 0 0.785</pose><geometry><box><size>0.035 0.12 0.36</size></box></geometry><material><ambient>0.78 0.80 0.84 1</ambient><pbr><metal><roughness>0.18</roughness><metalness>0.92</metalness></metal></pbr></material></visual>
+
+        <!-- نوافذ بانورامية عالية في Z1 و Z2 مع قواطع ألمنيوم -->
+        <visual name="win_Z1_frame"><pose>-4.89 1.5 1.98 0 0 0</pose><geometry><box><size>0.06 2.8 2.05</size></box></geometry><material><ambient>0.13 0.14 0.17 1</ambient></material></visual>
+        <visual name="win_Z1_pane"><pose>-4.87 1.5 1.98 0 0 0</pose><geometry><box><size>0.04 2.65 1.90</size></box></geometry><material><ambient>0.65 0.82 0.96 1</ambient><emissive>0.20 0.30 0.42 1</emissive></material></visual>
+        <visual name="win_Z1_mullionV"><pose>-4.85 1.5 1.98 0 0 0</pose><geometry><box><size>0.05 0.06 1.95</size></box></geometry><material><ambient>0.13 0.14 0.17 1</ambient></material></visual>
+        <visual name="win_Z1_mullionH"><pose>-4.85 1.5 2.35 0 0 0</pose><geometry><box><size>0.05 2.70 0.06</size></box></geometry><material><ambient>0.13 0.14 0.17 1</ambient></material></visual>
+
+        <visual name="win_Z2_frame"><pose>4.89 1.5 1.98 0 0 0</pose><geometry><box><size>0.06 2.8 2.05</size></box></geometry><material><ambient>0.13 0.14 0.17 1</ambient></material></visual>
+        <visual name="win_Z2_pane"><pose>4.87 1.5 1.98 0 0 0</pose><geometry><box><size>0.04 2.65 1.90</size></box></geometry><material><ambient>0.65 0.82 0.96 1</ambient><emissive>0.20 0.30 0.42 1</emissive></material></visual>
+        <visual name="win_Z2_mullionV"><pose>4.85 1.5 1.98 0 0 0</pose><geometry><box><size>0.05 0.06 1.95</size></box></geometry><material><ambient>0.13 0.14 0.17 1</ambient></material></visual>
+        <visual name="win_Z2_mullionH"><pose>4.85 1.5 2.35 0 0 0</pose><geometry><box><size>0.05 2.70 0.06</size></box></geometry><material><ambient>0.13 0.14 0.17 1</ambient></material></visual>
+
+        <!-- شرائط إضاءة LED جدارية عالية -->
+        <visual name="led_bar_Z1"><pose>-2.5 3.88 3.45 0 0 0</pose><geometry><box><size>2.6 0.06 0.08</size></box></geometry><material><ambient>1 1 0.95 1</ambient><emissive>0.95 0.92 0.80 1</emissive></material></visual>
+        <visual name="led_bar_Z2"><pose>2.5 3.88 3.45 0 0 0</pose><geometry><box><size>2.6 0.06 0.08</size></box></geometry><material><ambient>1 1 0.95 1</ambient><emissive>0.95 0.92 0.80 1</emissive></material></visual>
+        <visual name="led_bar_Z3"><pose>0.0 -1.08 3.55 0 0 0</pose><geometry><box><size>3.6 0.05 0.07</size></box></geometry><material><ambient>0.92 0.96 1 1</ambient><emissive>0.85 0.92 1.0 1</emissive></material></visual>
+
+        <!-- مكيفات سبليت جدارية على ارتفاع واقعي (3.0 م) -->
+        <visual name="ac_Z1_body"><pose>-2.5 3.77 3.02 0 0 0</pose><geometry><box><size>1.10 0.24 0.30</size></box></geometry><material><ambient>0.94 0.95 0.96 1</ambient><diffuse>0.97 0.97 0.98 1</diffuse><pbr><metal><roughness>0.22</roughness></metal></pbr></material></visual>
+        <visual name="ac_Z1_vent"><pose>-2.5 3.64 2.92 0 0 0</pose><geometry><box><size>0.96 0.03 0.06</size></box></geometry><material><ambient>0.12 0.14 0.16 1</ambient></material></visual>
+        <visual name="ac_Z1_led"><pose>-2.06 3.64 3.04 0 0 0</pose><geometry><box><size>0.05 0.02 0.02</size></box></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+
+        <visual name="ac_Z2_body"><pose>0.21 1.8 3.02 0 0 0</pose><geometry><box><size>0.24 1.10 0.30</size></box></geometry><material><ambient>0.94 0.95 0.96 1</ambient><diffuse>0.97 0.97 0.98 1</diffuse><pbr><metal><roughness>0.22</roughness></metal></pbr></material></visual>
+        <visual name="ac_Z2_vent"><pose>0.34 1.8 2.92 0 0 0</pose><geometry><box><size>0.03 0.96 0.06</size></box></geometry><material><ambient>0.12 0.14 0.16 1</ambient></material></visual>
+        <visual name="ac_Z2_led"><pose>0.34 1.38 3.04 0 0 0</pose><geometry><box><size>0.02 0.05 0.02</size></box></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+
+      </link>
+    </model>
+
+    <!-- ================= أثاث غرفة المكاتب Z1 ================= -->
+    <model name="furniture_Z1">
+      <static>true</static>
+      <link name="office_items">
+        <!-- المكتب الأول -->
+        <visual name="d1_top"><pose>-3.65 3.15 0.84 0 0 0</pose><geometry><box><size>1.55 0.75 0.05</size></box></geometry><material><ambient>0.42 0.29 0.18 1</ambient><diffuse>0.48 0.33 0.21 1</diffuse><pbr><metal><roughness>0.35</roughness></metal></pbr></material></visual>
+        <visual name="d1_leg1"><pose>-4.35 3.15 0.46 0 0 0</pose><geometry><box><size>0.05 0.68 0.72</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient><pbr><metal><metalness>0.75</metalness></metal></pbr></material></visual>
+        <visual name="d1_leg2"><pose>-2.95 3.15 0.46 0 0 0</pose><geometry><box><size>0.05 0.68 0.72</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient><pbr><metal><metalness>0.75</metalness></metal></pbr></material></visual>
+        <visual name="d1_mon_stand"><pose>-3.65 3.35 0.96 0 0 0</pose><geometry><box><size>0.06 0.06 0.20</size></box></geometry><material><ambient>0.18 0.19 0.21 1</ambient></material></visual>
+        <visual name="d1_monitor"><pose>-3.65 3.33 1.15 0 0 0</pose><geometry><box><size>0.68 0.03 0.38</size></box></geometry><material><ambient>0.08 0.09 0.11 1</ambient><emissive>0.12 0.24 0.38 1</emissive></material></visual>
+        <visual name="d1_kb"><pose>-3.65 3.05 0.875 0 0 0</pose><geometry><box><size>0.38 0.13 0.015</size></box></geometry><material><ambient>0.12 0.12 0.14 1</ambient></material></visual>
+        <visual name="c1_stem"><pose>-3.65 2.45 0.32 0 0 0</pose><geometry><cylinder><radius>0.035</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.22 1</ambient><pbr><metal><metalness>0.8</metalness></metal></pbr></material></visual>
+        <visual name="c1_base"><pose>-3.65 2.45 0.13 0 0 0</pose><geometry><cylinder><radius>0.26</radius><length>0.05</length></cylinder></geometry><material><ambient>0.15 0.15 0.17 1</ambient></material></visual>
+        <visual name="c1_seat"><pose>-3.65 2.45 0.56 0 0 0</pose><geometry><box><size>0.48 0.46 0.07</size></box></geometry><material><ambient>0.16 0.18 0.22 1</ambient></material></visual>
+        <visual name="c1_back"><pose>-3.65 2.23 0.88 0 0 0</pose><geometry><box><size>0.46 0.06 0.58</size></box></geometry><material><ambient>0.16 0.18 0.22 1</ambient></material></visual>
+
+        <!-- المكتب الثاني -->
+        <visual name="d2_top"><pose>-1.45 3.15 0.84 0 0 0</pose><geometry><box><size>1.55 0.75 0.05</size></box></geometry><material><ambient>0.42 0.29 0.18 1</ambient><diffuse>0.48 0.33 0.21 1</diffuse><pbr><metal><roughness>0.35</roughness></metal></pbr></material></visual>
+        <visual name="d2_leg1"><pose>-2.15 3.15 0.46 0 0 0</pose><geometry><box><size>0.05 0.68 0.72</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient><pbr><metal><metalness>0.75</metalness></metal></pbr></material></visual>
+        <visual name="d2_leg2"><pose>-0.75 3.15 0.46 0 0 0</pose><geometry><box><size>0.05 0.68 0.72</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient><pbr><metal><metalness>0.75</metalness></metal></pbr></material></visual>
+        <visual name="d2_mon_stand"><pose>-1.45 3.35 0.96 0 0 0</pose><geometry><box><size>0.06 0.06 0.20</size></box></geometry><material><ambient>0.18 0.19 0.21 1</ambient></material></visual>
+        <visual name="d2_monitor"><pose>-1.45 3.33 1.15 0 0 0</pose><geometry><box><size>0.68 0.03 0.38</size></box></geometry><material><ambient>0.08 0.09 0.11 1</ambient><emissive>0.12 0.24 0.38 1</emissive></material></visual>
+        <visual name="d2_kb"><pose>-1.45 3.05 0.875 0 0 0</pose><geometry><box><size>0.38 0.13 0.015</size></box></geometry><material><ambient>0.12 0.12 0.14 1</ambient></material></visual>
+        <visual name="c2_stem"><pose>-1.45 2.45 0.32 0 0 0</pose><geometry><cylinder><radius>0.035</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.22 1</ambient><pbr><metal><metalness>0.8</metalness></metal></pbr></material></visual>
+        <visual name="c2_base"><pose>-1.45 2.45 0.13 0 0 0</pose><geometry><cylinder><radius>0.26</radius><length>0.05</length></cylinder></geometry><material><ambient>0.15 0.15 0.17 1</ambient></material></visual>
+        <visual name="c2_seat"><pose>-1.45 2.45 0.56 0 0 0</pose><geometry><box><size>0.48 0.46 0.07</size></box></geometry><material><ambient>0.16 0.18 0.22 1</ambient></material></visual>
+        <visual name="c2_back"><pose>-1.45 2.23 0.88 0 0 0</pose><geometry><box><size>0.46 0.06 0.58</size></box></geometry><material><ambient>0.16 0.18 0.22 1</ambient></material></visual>
+
+        <!-- خزانة ملفات ولوحة جدارية -->
+        <visual name="cabinet_Z1"><pose>-0.35 1.0 0.85 0 0 0</pose><geometry><box><size>0.46 1.5 1.5</size></box></geometry><material><ambient>0.26 0.29 0.34 1</ambient><diffuse>0.30 0.34 0.39 1</diffuse></material></visual>
+        <visual name="whiteboard_Z1"><pose>-0.12 1.0 2.25 0 0 0</pose><geometry><box><size>0.03 1.8 1.0</size></box></geometry><material><ambient>0.95 0.96 0.97 1</ambient><diffuse>0.98 0.98 0.99 1</diffuse></material></visual>
+        <!-- نبتة -->
+        <visual name="p1_pot"><pose>-4.55 3.50 0.32 0 0 0</pose><geometry><cylinder><radius>0.20</radius><length>0.44</length></cylinder></geometry><material><ambient>0.75 0.73 0.70 1</ambient></material></visual>
+        <visual name="p1_leaf1"><pose>-4.55 3.50 0.80 0 0 0</pose><geometry><ellipsoid><radii>0.26 0.26 0.36</radii></ellipsoid></geometry><material><ambient>0.14 0.42 0.20 1</ambient><diffuse>0.18 0.50 0.24 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ================= أثاث القاعة Z2 ================= -->
+    <model name="furniture_Z2">
+      <static>true</static>
+      <link name="hall_items">
+        <visual name="conf_top"><pose>2.5 1.5 0.84 0 0 0</pose><geometry><box><size>2.65 1.18 0.06</size></box></geometry><material><ambient>0.32 0.21 0.13 1</ambient><diffuse>0.38 0.25 0.16 1</diffuse><pbr><metal><roughness>0.28</roughness></metal></pbr></material></visual>
+        <visual name="conf_leg1"><pose>1.65 1.5 0.46 0 0 0</pose><geometry><box><size>0.12 0.75 0.72</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient><pbr><metal><metalness>0.75</metalness></metal></pbr></material></visual>
+        <visual name="conf_leg2"><pose>3.35 1.5 0.46 0 0 0</pose><geometry><box><size>0.12 0.75 0.72</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient><pbr><metal><metalness>0.75</metalness></metal></pbr></material></visual>
+        <visual name="laptop_base"><pose>2.5 1.25 0.88 0 0 0</pose><geometry><box><size>0.34 0.24 0.015</size></box></geometry><material><ambient>0.7 0.72 0.75 1</ambient><pbr><metal><metalness>0.8</metalness></metal></pbr></material></visual>
+        <visual name="laptop_scr"><pose>2.5 1.37 0.99 0.2 0 0</pose><geometry><box><size>0.34 0.012 0.22</size></box></geometry><material><ambient>0.1 0.12 0.15 1</ambient><emissive>0.15 0.28 0.42 1</emissive></material></visual>
+
+        <!-- 6 كراسي اجتماعات -->
+        <visual name="hc1_s"><pose>1.65 0.72 0.56 0 0 0</pose><geometry><box><size>0.46 0.46 0.07</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc1_b"><pose>1.65 0.50 0.85 0 0 0</pose><geometry><box><size>0.44 0.06 0.52</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc1_l"><pose>1.65 0.72 0.32 0 0 0</pose><geometry><cylinder><radius>0.03</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.2 1</ambient></material></visual>
+
+        <visual name="hc2_s"><pose>2.50 0.72 0.56 0 0 0</pose><geometry><box><size>0.46 0.46 0.07</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc2_b"><pose>2.50 0.50 0.85 0 0 0</pose><geometry><box><size>0.44 0.06 0.52</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc2_l"><pose>2.50 0.72 0.32 0 0 0</pose><geometry><cylinder><radius>0.03</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.2 1</ambient></material></visual>
+
+        <visual name="hc3_s"><pose>3.35 0.72 0.56 0 0 0</pose><geometry><box><size>0.46 0.46 0.07</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc3_b"><pose>3.35 0.50 0.85 0 0 0</pose><geometry><box><size>0.44 0.06 0.52</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc3_l"><pose>3.35 0.72 0.32 0 0 0</pose><geometry><cylinder><radius>0.03</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.2 1</ambient></material></visual>
+
+        <visual name="hc4_s"><pose>1.65 2.28 0.56 0 0 0</pose><geometry><box><size>0.46 0.46 0.07</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc4_b"><pose>1.65 2.50 0.85 0 0 0</pose><geometry><box><size>0.44 0.06 0.52</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc4_l"><pose>1.65 2.28 0.32 0 0 0</pose><geometry><cylinder><radius>0.03</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.2 1</ambient></material></visual>
+
+        <visual name="hc5_s"><pose>2.50 2.28 0.56 0 0 0</pose><geometry><box><size>0.46 0.46 0.07</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc5_b"><pose>2.50 2.50 0.85 0 0 0</pose><geometry><box><size>0.44 0.06 0.52</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc5_l"><pose>2.50 2.28 0.32 0 0 0</pose><geometry><cylinder><radius>0.03</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.2 1</ambient></material></visual>
+
+        <visual name="hc6_s"><pose>3.35 2.28 0.56 0 0 0</pose><geometry><box><size>0.46 0.46 0.07</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc6_b"><pose>3.35 2.50 0.85 0 0 0</pose><geometry><box><size>0.44 0.06 0.52</size></box></geometry><material><ambient>0.18 0.22 0.28 1</ambient></material></visual>
+        <visual name="hc6_l"><pose>3.35 2.28 0.32 0 0 0</pose><geometry><cylinder><radius>0.03</radius><length>0.44</length></cylinder></geometry><material><ambient>0.2 0.2 0.2 1</ambient></material></visual>
+
+        <!-- شاشة العرض الذكية وخزانة سفلية -->
+        <visual name="tv_bezel"><pose>2.5 3.82 1.85 0 0 0</pose><geometry><box><size>2.45 0.05 1.32</size></box></geometry><material><ambient>0.06 0.06 0.08 1</ambient></material></visual>
+        <visual name="tv_screen"><pose>2.5 3.79 1.85 0 0 0</pose><geometry><box><size>2.32 0.02 1.18</size></box></geometry><material><ambient>0.08 0.14 0.22 1</ambient><emissive>0.12 0.22 0.36 1</emissive></material></visual>
+        <visual name="credenza"><pose>2.5 3.60 0.42 0 0 0</pose><geometry><box><size>2.5 0.46 0.64</size></box></geometry><material><ambient>0.28 0.20 0.14 1</ambient><diffuse>0.34 0.24 0.17 1</diffuse></material></visual>
+
+        <visual name="p2_pot"><pose>4.50 3.50 0.32 0 0 0</pose><geometry><cylinder><radius>0.20</radius><length>0.44</length></cylinder></geometry><material><ambient>0.75 0.73 0.70 1</ambient></material></visual>
+        <visual name="p2_leaf"><pose>4.50 3.50 0.82 0 0 0</pose><geometry><ellipsoid><radii>0.28 0.28 0.38</radii></ellipsoid></geometry><material><ambient>0.14 0.42 0.20 1</ambient><diffuse>0.18 0.50 0.24 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ================= أثاث الممر Z3 ================= -->
+    <model name="furniture_Z3">
+      <static>true</static>
+      <link name="corridor_items">
+        <visual name="bench_top"><pose>0.0 -1.42 0.52 0 0 0</pose><geometry><box><size>2.0 0.52 0.08</size></box></geometry><material><ambient>0.45 0.30 0.18 1</ambient><diffuse>0.52 0.35 0.21 1</diffuse></material></visual>
+        <visual name="bench_l1"><pose>-0.85 -1.42 0.30 0 0 0</pose><geometry><box><size>0.06 0.44 0.40</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient></material></visual>
+        <visual name="bench_l2"><pose>0.85 -1.42 0.30 0 0 0</pose><geometry><box><size>0.06 0.44 0.40</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient></material></visual>
+
+        <!-- لوحة شاشة BMS على جدار الممر -->
+        <visual name="bms_panel_frame"><pose>-4.87 -2.5 1.75 0 0 0</pose><geometry><box><size>0.05 1.25 0.82</size></box></geometry><material><ambient>0.12 0.13 0.15 1</ambient></material></visual>
+        <visual name="bms_panel_scr"><pose>-4.84 -2.5 1.75 0 0 0</pose><geometry><box><size>0.02 1.12 0.70</size></box></geometry><material><ambient>0.08 0.20 0.28 1</ambient><emissive>0.10 0.36 0.50 1</emissive></material></visual>
+
+        <visual name="p3_pot"><pose>-4.45 -1.45 0.32 0 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.44</length></cylinder></geometry><material><ambient>0.25 0.26 0.28 1</ambient></material></visual>
+        <visual name="p3_leaf"><pose>-4.45 -1.45 0.84 0 0 0</pose><geometry><ellipsoid><radii>0.28 0.28 0.40</radii></ellipsoid></geometry><material><ambient>0.14 0.44 0.22 1</ambient><diffuse>0.18 0.52 0.26 1</diffuse></material></visual>
+
+        <visual name="p4_pot"><pose>4.45 -1.45 0.32 0 0 0</pose><geometry><cylinder><radius>0.22</radius><length>0.44</length></cylinder></geometry><material><ambient>0.25 0.26 0.28 1</ambient></material></visual>
+        <visual name="p4_leaf"><pose>4.45 -1.45 0.84 0 0 0</pose><geometry><ellipsoid><radii>0.28 0.28 0.40</radii></ellipsoid></geometry><material><ambient>0.14 0.44 0.22 1</ambient><diffuse>0.18 0.52 0.26 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ================= الشخصيات الاحترافية (العقد الموحد لحنين) ================= -->
+
+    <!-- شخصية Z1: مهندس ببدلة كحلية وقميص أبيض ونظارات يحمل جهازاً لوحياً -->
+    <model name="person_Z1">
+      <static>true</static>
+      <pose>-2.5 1.15 0.10 0 0 -2.65</pose>
+      <link name="body">
+        <!-- الأحذية -->
+        <visual name="shoeL"><pose>-0.10 0.04 0.045 0 0 0</pose><geometry><ellipsoid><radii>0.055 0.12 0.045</radii></ellipsoid></geometry><material><ambient>0.10 0.09 0.08 1</ambient></material></visual>
+        <visual name="shoeR"><pose>0.10 0.04 0.045 0 0 0</pose><geometry><ellipsoid><radii>0.055 0.12 0.045</radii></ellipsoid></geometry><material><ambient>0.10 0.09 0.08 1</ambient></material></visual>
+        <!-- الأرجل والبنطال -->
+        <visual name="legL"><pose>-0.10 0 0.46 0 0 0</pose><geometry><capsule><radius>0.068</radius><length>0.68</length></capsule></geometry><material><ambient>0.16 0.19 0.26 1</ambient><diffuse>0.20 0.23 0.31 1</diffuse></material></visual>
+        <visual name="legR"><pose>0.10 0 0.46 0 0 0</pose><geometry><capsule><radius>0.068</radius><length>0.68</length></capsule></geometry><material><ambient>0.16 0.19 0.26 1</ambient><diffuse>0.20 0.23 0.31 1</diffuse></material></visual>
+        <!-- الحوض والحزام -->
+        <visual name="hips"><pose>0 0 0.87 0 0 0</pose><geometry><ellipsoid><radii>0.175 0.11 0.10</radii></ellipsoid></geometry><material><ambient>0.16 0.19 0.26 1</ambient><diffuse>0.20 0.23 0.31 1</diffuse></material></visual>
+        <visual name="belt"><pose>0 0 0.94 0 0 0</pose><geometry><ellipsoid><radii>0.178 0.115 0.025</radii></ellipsoid></geometry><material><ambient>0.18 0.11 0.07 1</ambient></material></visual>
+        <!-- الجذع: سترة رسمية + قميص أبيض + ربطة عنق -->
+        <visual name="torso"><pose>0 -0.005 1.18 0 0 0</pose><geometry><ellipsoid><radii>0.195 0.118 0.255</radii></ellipsoid></geometry><material><ambient>0.12 0.26 0.48 1</ambient><diffuse>0.16 0.33 0.58 1</diffuse></material></visual>
+        <visual name="shirt"><pose>0 0.078 1.24 0 0 0</pose><geometry><ellipsoid><radii>0.08 0.055 0.17</radii></ellipsoid></geometry><material><ambient>0.92 0.94 0.96 1</ambient><diffuse>0.96 0.97 0.98 1</diffuse></material></visual>
+        <visual name="tie"><pose>0 0.128 1.22 0 0 0</pose><geometry><box><size>0.032 0.015 0.22</size></box></geometry><material><ambient>0.55 0.12 0.16 1</ambient></material></visual>
+        <visual name="shoulders"><pose>0 0 1.36 0 0 0</pose><geometry><ellipsoid><radii>0.225 0.10 0.075</radii></ellipsoid></geometry><material><ambient>0.12 0.26 0.48 1</ambient><diffuse>0.16 0.33 0.58 1</diffuse></material></visual>
+        <!-- الأذرع: مثنية للأمام تحمل جهازاً لوحياً -->
+        <visual name="uarmL"><pose>-0.225 0.01 1.22 0 0.08 0</pose><geometry><capsule><radius>0.048</radius><length>0.20</length></capsule></geometry><material><ambient>0.12 0.26 0.48 1</ambient><diffuse>0.16 0.33 0.58 1</diffuse></material></visual>
+        <visual name="uarmR"><pose>0.225 0.01 1.22 0 -0.08 0</pose><geometry><capsule><radius>0.048</radius><length>0.20</length></capsule></geometry><material><ambient>0.12 0.26 0.48 1</ambient><diffuse>0.16 0.33 0.58 1</diffuse></material></visual>
+        <visual name="farmL"><pose>-0.19 0.14 1.09 1.45 0 -0.25</pose><geometry><capsule><radius>0.042</radius><length>0.20</length></capsule></geometry><material><ambient>0.12 0.26 0.48 1</ambient><diffuse>0.16 0.33 0.58 1</diffuse></material></visual>
+        <visual name="farmR"><pose>0.19 0.14 1.09 1.45 0 0.25</pose><geometry><capsule><radius>0.042</radius><length>0.20</length></capsule></geometry><material><ambient>0.12 0.26 0.48 1</ambient><diffuse>0.16 0.33 0.58 1</diffuse></material></visual>
+        <visual name="handL"><pose>-0.14 0.27 1.10 0 0 0</pose><geometry><sphere><radius>0.042</radius></sphere></geometry><material><ambient>0.86 0.72 0.60 1</ambient><diffuse>0.92 0.78 0.66 1</diffuse></material></visual>
+        <visual name="handR"><pose>0.14 0.27 1.10 0 0 0</pose><geometry><sphere><radius>0.042</radius></sphere></geometry><material><ambient>0.86 0.72 0.60 1</ambient><diffuse>0.92 0.78 0.66 1</diffuse></material></visual>
+        <visual name="tablet"><pose>0 0.29 1.14 0.65 0 0</pose><geometry><box><size>0.24 0.17 0.014</size></box></geometry><material><ambient>0.10 0.12 0.15 1</ambient><emissive>0.12 0.32 0.48 1</emissive></material></visual>
+        <!-- الرقبة والرأس والملامح والنظارات -->
+        <visual name="neck"><pose>0 0 1.46 0 0 0</pose><geometry><cylinder><radius>0.05</radius><length>0.11</length></cylinder></geometry><material><ambient>0.84 0.70 0.58 1</ambient></material></visual>
+        <visual name="head"><pose>0 0.01 1.59 0 0 0</pose><geometry><ellipsoid><radii>0.095 0.108 0.125</radii></ellipsoid></geometry><material><ambient>0.88 0.74 0.62 1</ambient><diffuse>0.93 0.79 0.67 1</diffuse></material></visual>
+        <visual name="hair"><pose>0 -0.018 1.635 0 0 0</pose><geometry><ellipsoid><radii>0.102 0.112 0.105</radii></ellipsoid></geometry><material><ambient>0.15 0.11 0.09 1</ambient></material></visual>
+        <visual name="nose"><pose>0 0.118 1.575 0 0 0</pose><geometry><ellipsoid><radii>0.015 0.022 0.022</radii></ellipsoid></geometry><material><ambient>0.84 0.69 0.57 1</ambient></material></visual>
+        <visual name="glassesL"><pose>-0.038 0.112 1.605 0 0 0</pose><geometry><box><size>0.045 0.012 0.028</size></box></geometry><material><ambient>0.08 0.09 0.12 1</ambient></material></visual>
+        <visual name="glassesR"><pose>0.038 0.112 1.605 0 0 0</pose><geometry><box><size>0.045 0.012 0.028</size></box></geometry><material><ambient>0.08 0.09 0.12 1</ambient></material></visual>
+        <visual name="glasses_bridge"><pose>0 0.112 1.608 0 0 0</pose><geometry><box><size>0.035 0.010 0.008</size></box></geometry><material><ambient>0.08 0.09 0.12 1</ambient></material></visual>
+      </link>
+    </model>
+
+    <!-- شخصية Z2: موظفة بجاكيت عنابي وشعر مرفوع في قاعة الاجتماعات -->
+    <model name="person_Z2">
+      <static>true</static>
+      <pose>0.95 0.35 0.10 0 0 -2.15</pose>
+      <link name="body">
+        <visual name="shoeL"><pose>-0.09 0.04 0.04 0 0 0</pose><geometry><ellipsoid><radii>0.048 0.11 0.04</radii></ellipsoid></geometry><material><ambient>0.12 0.10 0.10 1</ambient></material></visual>
+        <visual name="shoeR"><pose>0.09 0.04 0.04 0 0 0</pose><geometry><ellipsoid><radii>0.048 0.11 0.04</radii></ellipsoid></geometry><material><ambient>0.12 0.10 0.10 1</ambient></material></visual>
+        <visual name="legL"><pose>-0.09 0 0.45 0 0 0</pose><geometry><capsule><radius>0.060</radius><length>0.66</length></capsule></geometry><material><ambient>0.18 0.18 0.21 1</ambient><diffuse>0.22 0.22 0.26 1</diffuse></material></visual>
+        <visual name="legR"><pose>0.09 0 0.45 0 0 0</pose><geometry><capsule><radius>0.060</radius><length>0.66</length></capsule></geometry><material><ambient>0.18 0.18 0.21 1</ambient><diffuse>0.22 0.22 0.26 1</diffuse></material></visual>
+        <visual name="hips"><pose>0 0 0.86 0 0 0</pose><geometry><ellipsoid><radii>0.168 0.105 0.10</radii></ellipsoid></geometry><material><ambient>0.18 0.18 0.21 1</ambient><diffuse>0.22 0.22 0.26 1</diffuse></material></visual>
+        <!-- جاكيت عنابي وقميص كريمي -->
+        <visual name="torso"><pose>0 -0.005 1.15 0 0 0</pose><geometry><ellipsoid><radii>0.175 0.108 0.24</radii></ellipsoid></geometry><material><ambient>0.58 0.16 0.22 1</ambient><diffuse>0.68 0.21 0.28 1</diffuse></material></visual>
+        <visual name="blouse"><pose>0 0.072 1.20 0 0 0</pose><geometry><ellipsoid><radii>0.075 0.05 0.16</radii></ellipsoid></geometry><material><ambient>0.95 0.92 0.88 1</ambient><diffuse>0.98 0.95 0.91 1</diffuse></material></visual>
+        <visual name="shoulders"><pose>0 0 1.32 0 0 0</pose><geometry><ellipsoid><radii>0.20 0.09 0.068</radii></ellipsoid></geometry><material><ambient>0.58 0.16 0.22 1</ambient><diffuse>0.68 0.21 0.28 1</diffuse></material></visual>
+        <!-- الأذرع بوضعية طبيعية -->
+        <visual name="uarmL"><pose>-0.205 0 1.18 0 0.09 0</pose><geometry><capsule><radius>0.042</radius><length>0.19</length></capsule></geometry><material><ambient>0.58 0.16 0.22 1</ambient><diffuse>0.68 0.21 0.28 1</diffuse></material></visual>
+        <visual name="uarmR"><pose>0.205 0 1.18 0 -0.09 0</pose><geometry><capsule><radius>0.042</radius><length>0.19</length></capsule></geometry><material><ambient>0.58 0.16 0.22 1</ambient><diffuse>0.68 0.21 0.28 1</diffuse></material></visual>
+        <visual name="farmL"><pose>-0.215 0.04 0.94 0.30 0 0</pose><geometry><capsule><radius>0.036</radius><length>0.19</length></capsule></geometry><material><ambient>0.58 0.16 0.22 1</ambient><diffuse>0.68 0.21 0.28 1</diffuse></material></visual>
+        <visual name="farmR"><pose>0.18 0.13 1.05 1.35 0 0.22</pose><geometry><capsule><radius>0.036</radius><length>0.19</length></capsule></geometry><material><ambient>0.58 0.16 0.22 1</ambient><diffuse>0.68 0.21 0.28 1</diffuse></material></visual>
+        <visual name="handL"><pose>-0.215 0.08 0.82 0 0 0</pose><geometry><sphere><radius>0.038</radius></sphere></geometry><material><ambient>0.88 0.74 0.62 1</ambient></material></visual>
+        <visual name="handR"><pose>0.14 0.25 1.08 0 0 0</pose><geometry><sphere><radius>0.038</radius></sphere></geometry><material><ambient>0.88 0.74 0.62 1</ambient></material></visual>
+        <!-- الرقبة والرأس والشعر -->
+        <visual name="neck"><pose>0 0 1.42 0 0 0</pose><geometry><cylinder><radius>0.044</radius><length>0.10</length></cylinder></geometry><material><ambient>0.86 0.72 0.60 1</ambient></material></visual>
+        <visual name="head"><pose>0 0.01 1.54 0 0 0</pose><geometry><ellipsoid><radii>0.088 0.102 0.118</radii></ellipsoid></geometry><material><ambient>0.90 0.76 0.64 1</ambient><diffuse>0.95 0.81 0.69 1</diffuse></material></visual>
+        <visual name="hair_top"><pose>0 -0.02 1.575 0 0 0</pose><geometry><ellipsoid><radii>0.098 0.11 0.11</radii></ellipsoid></geometry><material><ambient>0.22 0.13 0.08 1</ambient></material></visual>
+        <visual name="hair_bun"><pose>0 -0.13 1.59 0 0 0</pose><geometry><sphere><radius>0.055</radius></sphere></geometry><material><ambient>0.22 0.13 0.08 1</ambient></material></visual>
+        <visual name="eyeL"><pose>-0.032 0.102 1.555 0 0 0</pose><geometry><sphere><radius>0.011</radius></sphere></geometry><material><ambient>0.1 0.1 0.12 1</ambient></material></visual>
+        <visual name="eyeR"><pose>0.032 0.102 1.555 0 0 0</pose><geometry><sphere><radius>0.011</radius></sphere></geometry><material><ambient>0.1 0.1 0.12 1</ambient></material></visual>
+        <visual name="nose"><pose>0 0.11 1.53 0 0 0</pose><geometry><ellipsoid><radii>0.013 0.018 0.018</radii></ellipsoid></geometry><material><ambient>0.86 0.71 0.59 1</ambient></material></visual>
+      </link>
+    </model>
+
+    <!-- شخصية Z3: شخص بوضعية مشي حيوية في الممر (يمثل الحركة والإشغال) -->
+    <model name="person_Z3">
+      <static>true</static>
+      <pose>-1.1 -2.55 0.10 0 0 -1.35</pose>
+      <link name="body">
+        <!-- أقدام وأرجل بوضعية خطوة مشي -->
+        <visual name="shoeL"><pose>-0.10 0.16 0.045 0 0 0</pose><geometry><ellipsoid><radii>0.055 0.12 0.045</radii></ellipsoid></geometry><material><ambient>0.18 0.18 0.20 1</ambient></material></visual>
+        <visual name="shoeR"><pose>0.10 -0.14 0.045 0 0 0</pose><geometry><ellipsoid><radii>0.055 0.12 0.045</radii></ellipsoid></geometry><material><ambient>0.18 0.18 0.20 1</ambient></material></visual>
+        <visual name="legL"><pose>-0.10 0.08 0.46 0.22 0 0</pose><geometry><capsule><radius>0.066</radius><length>0.68</length></capsule></geometry><material><ambient>0.22 0.26 0.34 1</ambient><diffuse>0.26 0.31 0.40 1</diffuse></material></visual>
+        <visual name="legR"><pose>0.10 -0.07 0.46 -0.20 0 0</pose><geometry><capsule><radius>0.066</radius><length>0.68</length></capsule></geometry><material><ambient>0.22 0.26 0.34 1</ambient><diffuse>0.26 0.31 0.40 1</diffuse></material></visual>
+        <visual name="hips"><pose>0 0 0.87 0 0 0</pose><geometry><ellipsoid><radii>0.172 0.11 0.10</radii></ellipsoid></geometry><material><ambient>0.22 0.26 0.34 1</ambient><diffuse>0.26 0.31 0.40 1</diffuse></material></visual>
+        <!-- جاكيت أخضر زمردي داكن -->
+        <visual name="torso"><pose>0 -0.005 1.17 0 0 0</pose><geometry><ellipsoid><radii>0.19 0.115 0.25</radii></ellipsoid></geometry><material><ambient>0.14 0.42 0.34 1</ambient><diffuse>0.18 0.52 0.42 1</diffuse></material></visual>
+        <visual name="shirt"><pose>0 0.078 1.23 0 0 0</pose><geometry><ellipsoid><radii>0.075 0.05 0.16</radii></ellipsoid></geometry><material><ambient>0.90 0.92 0.94 1</ambient></material></visual>
+        <visual name="shoulders"><pose>0 0 1.35 0 0 0</pose><geometry><ellipsoid><radii>0.22 0.098 0.072</radii></ellipsoid></geometry><material><ambient>0.14 0.42 0.34 1</ambient><diffuse>0.18 0.52 0.42 1</diffuse></material></visual>
+        <!-- أذرع متعاكسة مع خطوة المشي -->
+        <visual name="uarmL"><pose>-0.22 -0.04 1.20 -0.28 0.08 0</pose><geometry><capsule><radius>0.046</radius><length>0.20</length></capsule></geometry><material><ambient>0.14 0.42 0.34 1</ambient><diffuse>0.18 0.52 0.42 1</diffuse></material></visual>
+        <visual name="farmL"><pose>-0.23 -0.10 0.96 -0.15 0 0</pose><geometry><capsule><radius>0.040</radius><length>0.20</length></capsule></geometry><material><ambient>0.14 0.42 0.34 1</ambient><diffuse>0.18 0.52 0.42 1</diffuse></material></visual>
+        <visual name="handL"><pose>-0.23 -0.12 0.83 0 0 0</pose><geometry><sphere><radius>0.040</radius></sphere></geometry><material><ambient>0.86 0.72 0.60 1</ambient></material></visual>
+
+        <visual name="uarmR"><pose>0.22 0.05 1.20 0.30 -0.08 0</pose><geometry><capsule><radius>0.046</radius><length>0.20</length></capsule></geometry><material><ambient>0.14 0.42 0.34 1</ambient><diffuse>0.18 0.52 0.42 1</diffuse></material></visual>
+        <visual name="farmR"><pose>0.23 0.14 0.98 0.55 0 0</pose><geometry><capsule><radius>0.040</radius><length>0.20</length></capsule></geometry><material><ambient>0.14 0.42 0.34 1</ambient><diffuse>0.18 0.52 0.42 1</diffuse></material></visual>
+        <visual name="handR"><pose>0.23 0.21 0.87 0 0 0</pose><geometry><sphere><radius>0.040</radius></sphere></geometry><material><ambient>0.86 0.72 0.60 1</ambient></material></visual>
+
+        <!-- الرقبة والرأس -->
+        <visual name="neck"><pose>0 0 1.45 0 0 0</pose><geometry><cylinder><radius>0.048</radius><length>0.10</length></cylinder></geometry><material><ambient>0.84 0.70 0.58 1</ambient></material></visual>
+        <visual name="head"><pose>0 0.01 1.58 0 0 0</pose><geometry><ellipsoid><radii>0.094 0.106 0.122</radii></ellipsoid></geometry><material><ambient>0.88 0.74 0.62 1</ambient><diffuse>0.93 0.79 0.67 1</diffuse></material></visual>
+        <visual name="hair"><pose>0 -0.018 1.625 0 0 0</pose><geometry><ellipsoid><radii>0.10 0.11 0.102</radii></ellipsoid></geometry><material><ambient>0.14 0.12 0.11 1</ambient></material></visual>
+        <visual name="eyeL"><pose>-0.034 0.106 1.595 0 0 0</pose><geometry><sphere><radius>0.011</radius></sphere></geometry><material><ambient>0.1 0.1 0.12 1</ambient></material></visual>
+        <visual name="eyeR"><pose>0.034 0.106 1.595 0 0 0</pose><geometry><sphere><radius>0.011</radius></sphere></geometry><material><ambient>0.1 0.1 0.12 1</ambient></material></visual>
+        <visual name="nose"><pose>0 0.115 1.568 0 0 0</pose><geometry><ellipsoid><radii>0.014 0.02 0.02</radii></ellipsoid></geometry><material><ambient>0.84 0.69 0.57 1</ambient></material></visual>
+      </link>
+    </model>
+<!-- ================= BMS Alert Lights (Controlled by Haneen, OFF by default) ================= -->
+    <light type="point" name="alert_Z1">
+      <pose>-2.50 -1.20 2.35 0 0 0</pose>
+      <diffuse>1.0 0.08 0.08 1</diffuse>
+      <specular>0.6 0.1 0.1 1</specular>
+      <intensity>0.0</intensity>
+      <attenuation><range>3.5</range><constant>0.2</constant><linear>0.4</linear><quadratic>0.2</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <light type="point" name="alert_Z2">
+      <pose>2.50 -1.20 2.35 0 0 0</pose>
+      <diffuse>1.0 0.08 0.08 1</diffuse>
+      <specular>0.6 0.1 0.1 1</specular>
+      <intensity>0.0</intensity>
+      <attenuation><range>3.5</range><constant>0.2</constant><linear>0.4</linear><quadratic>0.2</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <light type="point" name="alert_Z3">
+      <pose>0.0 -1.25 2.55 0 0 0</pose>
+      <diffuse>1.0 0.08 0.08 1</diffuse>
+      <specular>0.6 0.1 0.1 1</specular>
+      <intensity>0.0</intensity>
+      <attenuation><range>3.5</range><constant>0.2</constant><linear>0.4</linear><quadratic>0.2</quadratic></attenuation>
+      <cast_shadows>false</cast_shadows>
+    </light>
+
+    <!-- ================= BMS Hardware: Sensors, Door Beacons & Smart Meter ================= -->
+    <model name="bms_devices">
+      <static>true</static>
+      <link name="hardware">
+
+        <!-- Door Alert Fixtures (above Z1, Z2 doors and Z3 center post) -->
+        <visual name="beacon_Z1_base"><pose>-2.50 -1.07 2.35 0 0 0</pose><geometry><box><size>0.18 0.04 0.08</size></box></geometry><material><ambient>0.12 0.13 0.15 1</ambient></material></visual>
+        <visual name="beacon_Z1_lens"><pose>-2.50 -1.10 2.35 0 0 0</pose><geometry><box><size>0.12 0.03 0.05</size></box></geometry><material><ambient>0.45 0.08 0.08 1</ambient><diffuse>0.55 0.10 0.10 1</diffuse></material></visual>
+
+        <visual name="beacon_Z2_base"><pose>2.50 -1.07 2.35 0 0 0</pose><geometry><box><size>0.18 0.04 0.08</size></box></geometry><material><ambient>0.12 0.13 0.15 1</ambient></material></visual>
+        <visual name="beacon_Z2_lens"><pose>2.50 -1.10 2.35 0 0 0</pose><geometry><box><size>0.12 0.03 0.05</size></box></geometry><material><ambient>0.45 0.08 0.08 1</ambient><diffuse>0.55 0.10 0.10 1</diffuse></material></visual>
+
+        <visual name="beacon_Z3_base"><pose>0.0 -1.10 2.55 0 0 0</pose><geometry><box><size>0.18 0.04 0.08</size></box></geometry><material><ambient>0.12 0.13 0.15 1</ambient></material></visual>
+        <visual name="beacon_Z3_lens"><pose>0.0 -1.13 2.55 0 0 0</pose><geometry><box><size>0.12 0.03 0.05</size></box></geometry><material><ambient>0.45 0.08 0.08 1</ambient><diffuse>0.55 0.10 0.10 1</diffuse></material></visual>
+
+        <!-- PIR Occupancy + Temp Sensor in Z1 (mounted on middle wall, Z1 side) -->
+        <visual name="pir_Z1_body"><pose>-0.115 -0.25 2.40 0 0 0</pose><geometry><box><size>0.05 0.14 0.18</size></box></geometry><material><ambient>0.92 0.93 0.95 1</ambient><diffuse>0.96 0.96 0.98 1</diffuse></material></visual>
+        <visual name="pir_Z1_dome"><pose>-0.145 -0.25 2.43 0 0 0</pose><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>0.82 0.86 0.90 1</ambient></material></visual>
+        <visual name="pir_Z1_led"><pose>-0.142 -0.25 2.35 0 0 0</pose><geometry><box><size>0.01 0.025 0.015</size></box></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+
+        <!-- PIR Occupancy + Temp Sensor in Z2 (mounted on middle wall, Z2 side) -->
+        <visual name="pir_Z2_body"><pose>0.115 -0.25 2.40 0 0 0</pose><geometry><box><size>0.05 0.14 0.18</size></box></geometry><material><ambient>0.92 0.93 0.95 1</ambient><diffuse>0.96 0.96 0.98 1</diffuse></material></visual>
+        <visual name="pir_Z2_dome"><pose>0.145 -0.25 2.43 0 0 0</pose><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>0.82 0.86 0.90 1</ambient></material></visual>
+        <visual name="pir_Z2_led"><pose>0.142 -0.25 2.35 0 0 0</pose><geometry><box><size>0.01 0.025 0.015</size></box></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+
+        <!-- PIR Occupancy + Temp Sensor in Z3 (mounted on central corridor post) -->
+        <visual name="pir_Z3_body"><pose>0.0 -1.105 2.05 0 0 0</pose><geometry><box><size>0.14 0.05 0.18</size></box></geometry><material><ambient>0.92 0.93 0.95 1</ambient><diffuse>0.96 0.96 0.98 1</diffuse></material></visual>
+        <visual name="pir_Z3_dome"><pose>0.0 -1.135 2.08 0 0 0</pose><geometry><sphere><radius>0.032</radius></sphere></geometry><material><ambient>0.82 0.86 0.90 1</ambient></material></visual>
+        <visual name="pir_Z3_led"><pose>0.0 -1.132 2.00 0 0 0</pose><geometry><box><size>0.025 0.01 0.015</size></box></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+
+        <!-- Smart Energy Meter & Breaker Panel (Right wall of Corridor Z3) -->
+        <visual name="meter_box"><pose>4.82 -2.55 1.65 0 0 0</pose><geometry><box><size>0.16 0.72 0.96</size></box></geometry><material><ambient>0.68 0.71 0.74 1</ambient><diffuse>0.74 0.77 0.80 1</diffuse><pbr><metal><roughness>0.35</roughness><metalness>0.6</metalness></metal></pbr></material></visual>
+        <visual name="meter_trim"><pose>4.738 -2.55 1.65 0 0 0</pose><geometry><box><size>0.01 0.64 0.88</size></box></geometry><material><ambient>0.22 0.24 0.28 1</ambient></material></visual>
+        <visual name="meter_lcd"><pose>4.73 -2.55 1.88 0 0 0</pose><geometry><box><size>0.012 0.38 0.18</size></box></geometry><material><ambient>0.06 0.18 0.24 1</ambient><emissive>0.12 0.45 0.58 1</emissive></material></visual>
+        <!-- Zone Status LEDs on Smart Meter (Z1, Z2, Z3) -->
+        <visual name="meter_led_Z1"><pose>4.73 -2.68 1.68 0 0 0</pose><geometry><sphere><radius>0.022</radius></sphere></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+        <visual name="meter_led_Z2"><pose>4.73 -2.55 1.68 0 0 0</pose><geometry><sphere><radius>0.022</radius></sphere></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+        <visual name="meter_led_Z3"><pose>4.73 -2.42 1.68 0 0 0</pose><geometry><sphere><radius>0.022</radius></sphere></geometry><material><emissive>0.1 0.9 0.3 1</emissive></material></visual>
+        <!-- Main Rotary Switch & Breakers -->
+        <visual name="meter_breakers"><pose>4.73 -2.55 1.46 0 0 0</pose><geometry><box><size>0.02 0.42 0.16</size></box></geometry><material><ambient>0.14 0.15 0.17 1</ambient></material></visual>
+        <visual name="meter_switch"><pose>4.72 -2.72 1.32 0 0 0</pose><geometry><cylinder><radius>0.04</radius><length>0.03</length></cylinder></geometry><material><ambient>0.75 0.15 0.15 1</ambient></material></visual>
+        <!-- Electrical Conduits running up to the ceiling -->
+        <visual name="conduit_1"><pose>4.84 -2.68 2.86 0 0 0</pose><geometry><cylinder><radius>0.022</radius><length>1.48</length></cylinder></geometry><material><ambient>0.48 0.50 0.54 1</ambient><pbr><metal><metalness>0.8</metalness></metal></pbr></material></visual>
+        <visual name="conduit_2"><pose>4.84 -2.42 2.86 0 0 0</pose><geometry><cylinder><radius>0.022</radius><length>1.48</length></cylinder></geometry><material><ambient>0.48 0.50 0.54 1</ambient><pbr><metal><metalness>0.8</metalness></metal></pbr></material></visual>
+
+      </link>
+    </model>
+
+    <!-- ================= Second Person in Meeting Room Z2 (person_Z2_b) ================= -->
+    <model name="person_Z2_b">
+      <static>true</static>
+      <pose>4.15 2.05 0.10 0 0 1.85</pose>
+      <link name="body">
+        <visual name="shoeL"><pose>-0.10 0.04 0.045 0 0 0</pose><geometry><ellipsoid><radii>0.055 0.12 0.045</radii></ellipsoid></geometry><material><ambient>0.12 0.10 0.09 1</ambient></material></visual>
+        <visual name="shoeR"><pose>0.10 0.04 0.045 0 0 0</pose><geometry><ellipsoid><radii>0.055 0.12 0.045</radii></ellipsoid></geometry><material><ambient>0.12 0.10 0.09 1</ambient></material></visual>
+        <visual name="legL"><pose>-0.10 0 0.46 0 0 0</pose><geometry><capsule><radius>0.066</radius><length>0.68</length></capsule></geometry><material><ambient>0.24 0.25 0.28 1</ambient><diffuse>0.28 0.30 0.34 1</diffuse></material></visual>
+        <visual name="legR"><pose>0.10 0 0.46 0 0 0</pose><geometry><capsule><radius>0.066</radius><length>0.68</length></capsule></geometry><material><ambient>0.24 0.25 0.28 1</ambient><diffuse>0.28 0.30 0.34 1</diffuse></material></visual>
+        <visual name="hips"><pose>0 0 0.87 0 0 0</pose><geometry><ellipsoid><radii>0.172 0.11 0.10</radii></ellipsoid></geometry><material><ambient>0.24 0.25 0.28 1</ambient><diffuse>0.28 0.30 0.34 1</diffuse></material></visual>
+        <visual name="torso"><pose>0 -0.005 1.18 0 0 0</pose><geometry><ellipsoid><radii>0.19 0.115 0.25</radii></ellipsoid></geometry><material><ambient>0.36 0.38 0.42 1</ambient><diffuse>0.44 0.46 0.50 1</diffuse></material></visual>
+        <visual name="shirt"><pose>0 0.076 1.23 0 0 0</pose><geometry><ellipsoid><radii>0.078 0.052 0.165</radii></ellipsoid></geometry><material><ambient>0.82 0.88 0.94 1</ambient></material></visual>
+        <visual name="shoulders"><pose>0 0 1.35 0 0 0</pose><geometry><ellipsoid><radii>0.22 0.098 0.072</radii></ellipsoid></geometry><material><ambient>0.36 0.38 0.42 1</ambient><diffuse>0.44 0.46 0.50 1</diffuse></material></visual>
+        <visual name="uarmL"><pose>-0.22 0 1.21 0 0.08 0</pose><geometry><capsule><radius>0.046</radius><length>0.20</length></capsule></geometry><material><ambient>0.36 0.38 0.42 1</ambient><diffuse>0.44 0.46 0.50 1</diffuse></material></visual>
+        <visual name="farmL"><pose>-0.22 0.05 0.97 0.25 0 0</pose><geometry><capsule><radius>0.040</radius><length>0.20</length></capsule></geometry><material><ambient>0.36 0.38 0.42 1</ambient><diffuse>0.44 0.46 0.50 1</diffuse></material></visual>
+        <visual name="handL"><pose>-0.22 0.09 0.85 0 0 0</pose><geometry><sphere><radius>0.040</radius></sphere></geometry><material><ambient>0.86 0.72 0.60 1</ambient></material></visual>
+        <visual name="uarmR"><pose>0.22 0.04 1.24 0.55 -0.10 0</pose><geometry><capsule><radius>0.046</radius><length>0.20</length></capsule></geometry><material><ambient>0.36 0.38 0.42 1</ambient><diffuse>0.44 0.46 0.50 1</diffuse></material></visual>
+        <visual name="farmR"><pose>0.20 0.20 1.22 1.35 0 0.18</pose><geometry><capsule><radius>0.040</radius><length>0.20</length></capsule></geometry><material><ambient>0.36 0.38 0.42 1</ambient><diffuse>0.44 0.46 0.50 1</diffuse></material></visual>
+        <visual name="handR"><pose>0.17 0.32 1.25 0 0 0</pose><geometry><sphere><radius>0.040</radius></sphere></geometry><material><ambient>0.86 0.72 0.60 1</ambient></material></visual>
+        <visual name="neck"><pose>0 0 1.45 0 0 0</pose><geometry><cylinder><radius>0.048</radius><length>0.10</length></cylinder></geometry><material><ambient>0.84 0.70 0.58 1</ambient></material></visual>
+        <visual name="head"><pose>0 0.01 1.58 0 0 0</pose><geometry><ellipsoid><radii>0.094 0.106 0.122</radii></ellipsoid></geometry><material><ambient>0.88 0.74 0.62 1</ambient><diffuse>0.93 0.79 0.67 1</diffuse></material></visual>
+        <visual name="hair"><pose>0 -0.018 1.625 0 0 0</pose><geometry><ellipsoid><radii>0.10 0.11 0.102</radii></ellipsoid></geometry><material><ambient>0.24 0.18 0.13 1</ambient></material></visual>
+        <visual name="eyeL"><pose>-0.034 0.106 1.595 0 0 0</pose><geometry><sphere><radius>0.011</radius></sphere></geometry><material><ambient>0.1 0.1 0.12 1</ambient></material></visual>
+        <visual name="eyeR"><pose>0.034 0.106 1.595 0 0 0</pose><geometry><sphere><radius>0.011</radius></sphere></geometry><material><ambient>0.1 0.1 0.12 1</ambient></material></visual>
+        <visual name="nose"><pose>0 0.115 1.568 0 0 0</pose><geometry><ellipsoid><radii>0.014 0.02 0.02</radii></ellipsoid></geometry><material><ambient>0.84 0.69 0.57 1</ambient></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>
