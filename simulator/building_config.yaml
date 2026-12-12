@@ -1,0 +1,72 @@
+building:
+  id: BMS_01
+  name: Smart_Engineering_Building
+  simulation_step_seconds: 300
+  timezone: UTC+3
+simulation:
+  duration_days: 42
+  random_seed: 42
+  samples_per_zone: 12096
+  expected_total_records: 36288
+  baseline_days: 14
+  validation_days: 7
+  fault_days: 21
+schedule:
+  workdays:
+  - Sunday
+  - Monday
+  - Tuesday
+  - Wednesday
+  - Thursday
+  start_hour: 8
+  end_hour: 16
+  timezone_offset_hours: 3
+rooms:
+- id: Z1
+  name: Offices
+  area_m2: 30
+  initial_temperature: 22.0
+  max_occupancy: 30
+  hvac:
+    rated_power_kw: 15.0
+    cooling_capacity_kw: 45.0
+    temperature_setpoint: 24.0
+    cop_nominal: 3.0
+  lighting:
+    rated_power_kw: 4.0
+  thermal:
+    thermal_capacity_j_per_k: 4500000.0
+    ua_w_per_k: 50.0
+- id: Z2
+  name: Hall
+  area_m2: 35
+  initial_temperature: 22.0
+  max_occupancy: 80
+  hvac:
+    rated_power_kw: 25.0
+    cooling_capacity_kw: 75.0
+    temperature_setpoint: 24.0
+    cop_nominal: 3.0
+  lighting:
+    rated_power_kw: 6.0
+  thermal:
+    thermal_capacity_j_per_k: 5250000.0
+    ua_w_per_k: 50.0
+- id: Z3
+  name: Corridor
+  area_m2: 40
+  initial_temperature: 22.0
+  max_occupancy: 10
+  hvac:
+    rated_power_kw: 5.0
+    cooling_capacity_kw: 15.0
+    temperature_setpoint: 24.0
+    cop_nominal: 3.0
+  lighting:
+    rated_power_kw: 1.5
+  thermal:
+    thermal_capacity_j_per_k: 6000000.0
+    ua_w_per_k: 50.0
+environment:
+  outdoor_temperature: 30.0
+  initial_smoke_level: 0.0

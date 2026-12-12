@@ -1,0 +1,10 @@
+mqtt:
+  broker: localhost
+  port: 1883
+  client_id: doaa_bms_publisher
+  topic: bms/building/telemetry
+  qos: 1
+  keepalive: 60
+publishing:
+  interval_seconds: 0.01
+  max_records: null

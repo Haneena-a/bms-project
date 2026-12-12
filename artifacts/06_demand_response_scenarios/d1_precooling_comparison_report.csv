@@ -1,0 +1,4 @@
+room_id,precooling_hvac_energy_kwh,no_precooling_hvac_energy_kwh,precooling_cooling_energy_kwh_th,no_precooling_cooling_energy_kwh_th,temperature_at_0800_enabled,temperature_at_0800_disabled,temperature_benefit_c
+Z1,2.335868,0.0,7.007583,0.0,23.366,25.815,2.449
+Z2,2.453213,0.0,7.359667,0.0,23.858,24.493,0.635
+Z3,2.445823,0.0,7.3375,0.0,24.135,27.784,3.649

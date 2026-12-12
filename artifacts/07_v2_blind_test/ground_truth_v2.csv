@@ -1,0 +1,4 @@
+event_id,fault_type,room_id,start_time,end_time,duration_hours,affected_records,random_seed,event_schedule_mode,description,cop_factor,nominal_cop,fault_cop,sensor_behavior,frozen_temperature_value,rated_light_power_w
+F1_V2_001,F1,Z2,2026-02-11T14:00:00+00:00,2026-02-11T17:00:00+00:00,3.0,36,20261212,preapproved_three_event_schedule_seed_recorded_not_used_for_event_selection,Lighting remains ON after working hours,,,,,,6000.0
+F4_V2_001,F4,Z3,2026-02-08T04:00:00+00:00,2026-02-09T04:00:00+00:00,24.0,288,20261212,preapproved_three_event_schedule_seed_recorded_not_used_for_event_selection,COP reduced to 60 percent of nominal,0.6,3.0,1.8,,,
+F6_V2_001,F6,Z2,2026-02-08T02:25:00+00:00,2026-02-08T04:25:00+00:00,2.0,24,20261212,preapproved_three_event_schedule_seed_recorded_not_used_for_event_selection,Temperature sensor reading frozen,,,,temperature_reading_frozen,28.667,

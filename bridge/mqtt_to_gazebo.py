@@ -111,7 +111,7 @@ def on_message(client, userdata, msg):
             update_gazebo_people(zone, occ)
         elif data_type == "alert":
             active = payload.get("active", payload.get("state", 0))
-            set_gazebo_light(f"alert_{zone}", bool(active), intensity_on=2.5)
+            set_gazebo_light(f"alert_{zone}", bool(active), intensity_on=5.0)
 
     except Exception as e:
         print("Error processing message:", e)
