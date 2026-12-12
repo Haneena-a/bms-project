@@ -25,3 +25,13 @@
 2. تشغيل InfluxDB v2 و Grafana.
 3. تشغيل Node-RED واستيراد التدفقات.
 4. تشغيل محاكي Python وجسر Gazebo.
+
+## 4. تثبيت وتشغيل وسيط MQTT وجسر Gazebo (Ubuntu/Linux)
+### 1) تثبيت وتشغيل Mosquitto
+sudo apt update
+sudo apt install -y mosquitto mosquitto-clients
+sudo service mosquitto start
+### 2) تثبيت مكتبة paho-mqtt لبايثون
+sudo apt install -y python3-paho-mqtt
+### 3) تشغيل جسر Gazebo
+python3 bridge/mqtt_to_gazebo.py
