@@ -35,3 +35,19 @@ sudo service mosquitto start
 sudo apt install -y python3-paho-mqtt
 ### 3) تشغيل جسر Gazebo
 python3 bridge/mqtt_to_gazebo.py
+
+## 5. تشغيل مشهد Gazebo Sim وربطه مع الجسر (Ubuntu/Linux)
+
+لتشغيل المحاكاة ثلاثية الأبعاد وربطها برسائل MQTT، نفتح **3 نوافذ للطرفية** داخل مجلد المشروع `bms-project`:
+
+### النافذة الأولى: التأكد من تشغيل Mosquitto وفتح مشهد Gazebo
+sudo service mosquitto start
+gz sim gazebo/<اسم_الملف>.sdf
+
+> **ملاحظة:** بعد فتح نافذة Gazebo، اضغط على زر التشغيل (**Play ▶**) أسفل يسار الشاشة لتفعيل التحديث الفوري للمصابيح والأشخاص.
+
+### النافذة الثانية: تشغيل جسر الربط (MQTT → Gazebo)
+python3 bridge/mqtt_to_gazebo.py
+
+### النافذة الثالثة: الاختبار بالبث الوهمي (قبل ربط المحاكي الرئيسي)
+python3 bridge/mock_publisher.py
