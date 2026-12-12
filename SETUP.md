@@ -12,8 +12,8 @@
 
 ## 2. هيكلية مجلدات المشروع
 - `artifacts/` : ملفات التبادل الثابتة (`data_v0..v2.csv`, `ground_truth_v1..v2.csv`, `baseline.json`, `alarms.csv`, `metrics.csv`)
-- `simulator/` : كود الفيزياء وحقن الأعطال (دعاء)
-- `bridge/` : جسر الربط بين MQTT و Gazebo (حنين)
+- `simulator/` : كود الفيزياء وحقن الأعطال وناشر MQTT (دعاء)
+- `bridge/` : جسر الربط بين MQTT و Gazebo والناشر التجريبي (حنين)
 - `gazebo/` : ملفات العالم ثلاثي الأبعاد SDF (ماسة)
 - `node_red/` : تدفقات المعالجة وآلة الحالات (رهام)
 - `influxdb/` : إعدادات قاعدة البيانات وقاموس الوسوم (أروى)
@@ -26,28 +26,56 @@
 3. تشغيل Node-RED واستيراد التدفقات.
 4. تشغيل محاكي Python وجسر Gazebo.
 
-## 4. تثبيت وتشغيل وسيط MQTT وجسر Gazebo (Ubuntu/Linux)
+## 4. تثبيت وتشغيل وسيط MQTT ومكتبات بايثون (Ubuntu/Linux)
+
 ### 1) تثبيت وتشغيل Mosquitto
+```bash
 sudo apt update
 sudo apt install -y mosquitto mosquitto-clients
 sudo service mosquitto start
-### 2) تثبيت مكتبة paho-mqtt لبايثون
-sudo apt install -y python3-paho-mqtt
-### 3) تشغيل جسر Gazebo
-python3 bridge/mqtt_to_gazebo.py
+```
+
+### 2) تثبيت مكتبات بايثون المطلوبة (للجسر والمحاكي)
+```bash
+sudo apt install -y python3-paho-mqtt python3-pandas python3-yaml
+```
 
 ## 5. تشغيل مشهد Gazebo Sim وربطه مع الجسر (Ubuntu/Linux)
 
 لتشغيل المحاكاة ثلاثية الأبعاد وربطها برسائل MQTT، نفتح **3 نوافذ للطرفية** داخل مجلد المشروع `bms-project`:
 
 ### النافذة الأولى: التأكد من تشغيل Mosquitto وفتح مشهد Gazebo
+```bash
+cd ~/bms-project
 sudo service mosquitto start
 gz sim gazebo/<اسم_الملف>.sdf
-
+```
 > **ملاحظة:** بعد فتح نافذة Gazebo، اضغط على زر التشغيل (**Play ▶**) أسفل يسار الشاشة لتفعيل التحديث الفوري للمصابيح والأشخاص.
 
 ### النافذة الثانية: تشغيل جسر الربط (MQTT → Gazebo)
+```bash
+cd ~/bms-project
 python3 bridge/mqtt_to_gazebo.py
+```
 
-### النافذة الثالثة: الاختبار بالبث الوهمي (قبل ربط المحاكي الرئيسي)
-python3 bridge/mock_publisher.py
+### النافذة الثالثة: اختيار مصدر البيانات (التجريبي أو المحاكي الرئيسي)
+
+* **أ) الاختبار السريع بالبث الوهمي (لاختبار الإضاءة والأشخاص ومصابيح الإنذار):**
+  ```bash
+  cd ~/bms-project
+  python3 bridge/mock_publisher.py
+  ```
+
+* **ب) تشغيل محاكي البيانات الرئيسي (Simulator - دعاء):**
+  ```bash
+  cd ~/bms-project/simulator
+  python3 mqtt_publisher.py --input ../artifacts/04_v1_fault_datasets/data_v1_f1.csv
+  ```
+  *(يمكن استبدال `data_v1_f1.csv` بأي ملف سيناريو آخر من مجلد `artifacts/`).*
+
+## 6. أدوات التحقق وضبط سرعة العرض
+- **مراقبة رسائل المحاكي المباشرة عبر Mosquitto:**
+  ```bash
+  mosquitto_sub -h localhost -t "bms/building/telemetry" -v
+  ```
+- **تبطئة سرعة العرض في Gazebo:** لتبطئة تغيّر الأضواء والأشخاص أثناء العرض، عدّل قيمة `interval_seconds` في ملف `simulator/config/mqtt_config.yaml` (مثلاً من `0.01` إلى `0.2` أو `0.5`).
