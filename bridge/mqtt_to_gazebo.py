@@ -8,6 +8,7 @@ PORT = 1883
 WORLD = "bms_world"
 
 TOPICS = [
+    ("bms/building/telemetry", 1),
     ("bms/+/light_state", 1),
     ("bms/+/env", 1),
     ("bms/+/alert", 1),
@@ -37,6 +38,10 @@ LIGHT_SPECS = {
     "alert_Z3": (0.0, -1.25, 2.55, 1.0, 0.08, 0.08, 3.5),
 }
 
+# Cache last sent states to avoid flooding Gazebo with identical commands
+LAST_LIGHT_STATE = {}
+LAST_OCC_STATE = {}
+
 def call_gz_service(service_name, req_type, req_payload):
     """Send a non-blocking command to Gazebo Sim via gz service."""
     cmd = [
@@ -50,6 +55,10 @@ def call_gz_service(service_name, req_type, req_payload):
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def set_gazebo_light(light_name, is_on, intensity_on=3.5):
+    if LAST_LIGHT_STATE.get(light_name) == is_on:
+        return
+    LAST_LIGHT_STATE[light_name] = is_on
+
     x, y, z, r, g, b, rng = LIGHT_SPECS.get(light_name, (0, 0, 3, 1, 1, 1, 10.0))
     if is_on:
         dr, dg, db, intensity, is_off = r, g, b, intensity_on, "false"
@@ -67,7 +76,6 @@ def set_gazebo_light(light_name, is_on, intensity_on=3.5):
     )
     call_gz_service("light_config", "gz.msgs.Light", payload)
     print(f"[Gazebo] Light {light_name} -> {'ON' if is_on else 'OFF'}")
-
 def set_model_pose(model_name, x, y, z, yaw=0.0):
     qz = math.sin(yaw / 2.0)
     qw = math.cos(yaw / 2.0)
@@ -80,13 +88,19 @@ def set_model_pose(model_name, x, y, z, yaw=0.0):
 
 def update_gazebo_people(zone, occ_count):
     models = PEOPLE_POSES.get(zone, [])
+    if not models:
+        return
+    visible_count = min(occ_count, len(models))
+    if LAST_OCC_STATE.get(zone) == visible_count:
+        return
+    LAST_OCC_STATE[zone] = visible_count
+
     for idx, (model_name, (x, y, z, yaw)) in enumerate(models):
-        if occ_count > idx:
+        if visible_count > idx:
             set_model_pose(model_name, x, y, z, yaw)
         else:
-            # Hide person below the ground when unoccupied
             set_model_pose(model_name, x, y, -5.0, yaw)
-    print(f"[Gazebo] Zone {zone} occupancy -> {occ_count}")
+    print(f"[Gazebo] Zone {zone} occupancy -> {occ_count} (showing {visible_count})")
 
 def on_connect(client, userdata, flags, rc):
     if rc == 0:
@@ -98,17 +112,33 @@ def on_connect(client, userdata, flags, rc):
 def on_message(client, userdata, msg):
     try:
         payload = json.loads(msg.payload.decode("utf-8"))
-        parts = msg.topic.split("/")  # مثال: ['bms', 'Z1', 'light_state']
+        # 1) Duaa's unified simulator topic
+        if msg.topic == "bms/building/telemetry":
+            zone = payload.get("room_id")
+            if not zone:
+                return
+
+            light_str = str(payload.get("light_feedback", payload.get("light_command", "OFF"))).upper()
+            is_light_on = light_str in ("ON", "1", "TRUE")
+            set_gazebo_light(f"light_{zone}", is_light_on, intensity_on=3.5)
+
+            occ = int(payload.get("person_count", 0))
+            update_gazebo_people(zone, occ)
+            return
+
+        # 2) Legacy / Alert topics (mock_publisher & Node-RED)
+        parts = msg.topic.split("/")
         zone = parts[1]
         data_type = parts[2]
 
         if data_type == "light_state":
             state = payload.get("state", payload.get("light_state", 0))
-            set_gazebo_light(f"light_{zone}", bool(state), intensity_on=1.0)
+            set_gazebo_light(f"light_{zone}", bool(state), intensity_on=3.5)
 
         elif data_type == "env":
             occ = int(payload.get("occ", 0))
             update_gazebo_people(zone, occ)
+
         elif data_type == "alert":
             active = payload.get("active", payload.get("state", 0))
             set_gazebo_light(f"alert_{zone}", bool(active), intensity_on=5.0)
