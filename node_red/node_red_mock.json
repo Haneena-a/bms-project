@@ -1,0 +1,532 @@
+[
+    {
+        "id": "d8b79fafae2b8730",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "37e7b71de2e3f5bb",
+        "type": "inject",
+        "z": "d8b79fafae2b8730",
+        "name": "Mock Telemetry",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{\"sim_time\":1769040300,\"room_id\":\"Z1\",\"temperature\":24,\"temperature_setpoint\":24,\"occupancy\":\"UNOCCUPIED\",\"person_count\":0,\"light_command\":\"OFF\",\"light_feedback\":\"ON\",\"light_power_w\":4000,\"hvac_command\":\"OFF\",\"hvac_feedback\":\"OFF\",\"hvac_power_w\":0}",
+        "payloadType": "json",
+        "x": 140,
+        "y": 60,
+        "wires": [
+            [
+                "2c4cf78fba04a1dc"
+            ]
+        ]
+    },
+    {
+        "id": "2c4cf78fba04a1dc",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "Normalize Data",
+        "func": "\n// تحويل الوحدات وتوحيد الأسماء\nlet zone = msg.payload.room_id; // Z1, Z2, Z3\nlet isOccupied = (msg.payload.occupancy === \"OCCUPIED\");\n\n// تحويل القدرة من واط إلى كيلوواط\nlet light_kw = msg.payload.light_power_w / 1000;\nlet hvac_kw = msg.payload.hvac_power_w / 1000;\n\n// إعداد الرسالة الموحدة\nmsg.normalized = {\n    zone: zone,\n    sim_time: msg.payload.sim_time,\n    temp_in: msg.payload.temperature,\n    setpoint: msg.payload.temperature_setpoint,\n    occ: isOccupied,\n    person_count: msg.payload.person_count,\n    light_cmd: msg.payload.light_command,\n    light_state: msg.payload.light_feedback,\n    light_kw: light_kw,\n    hvac_cmd: msg.payload.hvac_command,\n    hvac_kw: hvac_kw\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 360,
+        "y": 60,
+        "wires": [
+            [
+                "7891e9e17598e231",
+                "03ea1431cdcf3658",
+                "19d9903fc924fb48",
+                "eb3a75029fd1a3e1",
+                "6d5f30249c3680f1",
+                "3640e897dde49d0a"
+            ]
+        ]
+    },
+    {
+        "id": "7891e9e17598e231",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "R1_LightAfterHours",
+        "func": "\nlet d = msg.normalized;\n// افترض أن القدرة المقدرة للإنارة في Z1 هي 4kW (نضعها كقيمة ثابتة مؤقتاً)\nlet rated_light_kw = (d.zone === \"Z1\") ? 4.0 : ((d.zone === \"Z2\") ? 6.0 : 1.5);\n\n// شرط: القدرة > 30% من المقدر + لا يوجد إشغال\nif (d.light_kw > (0.3 * rated_light_kw) && !d.occ) {\n    msg.alarm = { rule: \"R1\", load: \"light\", severity: \"warning\", active: 1, measured: d.light_kw, expected: 0 };\n} else {\n    msg.alarm = { rule: \"R1\", load: \"light\", severity: \"normal\", active: 0 };\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 630,
+        "y": 40,
+        "wires": [
+            [
+                "653214395b4b3ab4"
+            ]
+        ]
+    },
+    {
+        "id": "03ea1431cdcf3658",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "R2_StuckLight",
+        "func": "\nlet d = msg.normalized;\n// شرط: الإنارة تعمل (ON) رغم أن الأمر (OFF) ولا يوجد أشخاص\nif (d.light_state === \"ON\" && d.light_cmd === \"OFF\" && !d.occ) {\n    msg.alarm = { rule: \"R2\", load: \"light\", severity: \"warning\", active: 1, measured: 1, expected: 0 };\n} else {\n    msg.alarm = { rule: \"R2\", load: \"light\", severity: \"normal\", active: 0 };\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 80,
+        "wires": [
+            [
+                "653214395b4b3ab4"
+            ]
+        ]
+    },
+    {
+        "id": "19d9903fc924fb48",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "R3_HVACNoOcc",
+        "func": "\nlet d = msg.normalized;\nlet max_hvac_kw = (d.zone === \"Z1\") ? 15.0 : ((d.zone === \"Z2\") ? 25.0 : 5.0);\n\n// شرط: التكييف يستهلك > 20% من قدرته ولا يوجد أشخاص\nif (d.hvac_kw > (0.2 * max_hvac_kw) && !d.occ) {\n    msg.alarm = { rule: \"R3\", load: \"hvac\", severity: \"warning\", active: 1, measured: d.hvac_kw, expected: 0 };\n} else {\n    msg.alarm = { rule: \"R3\", load: \"hvac\", severity: \"normal\", active: 0 };\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 630,
+        "y": 120,
+        "wires": [
+            [
+                "653214395b4b3ab4"
+            ]
+        ]
+    },
+    {
+        "id": "eb3a75029fd1a3e1",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "R4a_COPDrop",
+        "func": "let d = msg.normalized;\nlet rated_hvac_kw = (d.zone === \"Z1\") ? 15.0 : ((d.zone === \"Z2\") ? 25.0 : 5.0);\nlet sigma = 2.5; // قيمة وهمية مؤقتاً (تأتي من ملف baseline)\n\n// القدرة المتوقعة = القدرة المقدرة × نسبة الأمر (إذا كان ON فهي 1)\nlet expected_kw = (d.hvac_cmd === \"ON\") ? rated_hvac_kw : 0;\nlet residual = d.hvac_kw - expected_kw;\n\n// شرط: يعمل (ON) والمتبقي أكبر من 3 سيجما\nif (d.hvac_cmd === \"ON\" && residual > (3 * sigma)) {\n    msg.alarm = { rule: \"R4a\", load: \"hvac\", severity: \"warning\", active: 1, measured: d.hvac_kw, expected: expected_kw };\n} else {\n    msg.alarm = { rule: \"R4a\", load: \"hvac\", severity: \"normal\", active: 0 };\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 160,
+        "wires": [
+            [
+                "653214395b4b3ab4"
+            ]
+        ]
+    },
+    {
+        "id": "6d5f30249c3680f1",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "R5_Frozen",
+        "func": "\nlet d = msg.normalized;\nlet zone = d.zone;\nlet lastTime = flow.get(`R5_lastTime_${zone}`) || d.sim_time;\nlet lastValue = flow.get(`R5_lastValue_${zone}`) || d.light_kw;\nlet sameCount = flow.get(`R5_sameCount_${zone}`) || 0;\n\nlet gap = d.sim_time - lastTime; // الفجوة بالثواني\n\nif (gap > 600) { // فجوة أكبر من 10 دقائق (2 * دلتا تي)\n    msg.alarm = { rule: \"R5\", load: \"system\", severity: \"fault\", active: 1, measured: gap, expected: 300 };\n} else if (d.light_kw === lastValue) {\n    sameCount++;\n    if (sameCount >= 6) { // 6 قراءات متطابقة\n        msg.alarm = { rule: \"R5\", load: \"system\", severity: \"fault\", active: 1, measured: sameCount, expected: 1 };\n    } else {\n        msg.alarm = { rule: \"R5\", severity: \"normal\", active: 0 };\n    }\n} else {\n    sameCount = 0;\n    msg.alarm = { rule: \"R5\", severity: \"normal\", active: 0 };\n}\n\nflow.set(`R5_lastTime_${zone}`, d.sim_time);\nflow.set(`R5_lastValue_${zone}`, d.light_kw);\nflow.set(`R5_sameCount_${zone}`, sameCount);\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 610,
+        "y": 200,
+        "wires": [
+            [
+                "653214395b4b3ab4"
+            ]
+        ]
+    },
+    {
+        "id": "c81e49eca19bc9f3",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1640,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "a2a4187769765ac0",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1640,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "15fa6c2672aba844",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 3",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1640,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "aa9993b4f8bf7577",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 4",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1640,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "feb8097b542d893d",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 5",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1640,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "3640e897dde49d0a",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "R4b_MaxCapacityDeficit",
+        "func": "let d = msg.normalized;\n\n// القدرة القصوى للتكييف حسب المنطقة\nlet max_hvac_kw = (d.zone === \"Z1\") ? 15.0 : ((d.zone === \"Z2\") ? 25.0 : 5.0);\n\n// شرط القاعدة (من الوثيقة):\n// 1. القدرة أقل من 95% من القدرة القصوى (0.95 * max)\n// 2. فرق الحرارة بين الغرفة والدرجة المطلوبة أكبر من 2 درجة (الغرفة لا تبرد)\n// 3. التكييف في وضع التشغيل (ON)\n\nlet isPowerLow = d.hvac_kw < (0.95 * max_hvac_kw);\nlet isTempHigh = (d.temp_in - d.setpoint) > 2.0;\nlet isHvacOn = (d.hvac_cmd === \"ON\");\n\nif (isPowerLow && isTempHigh && isHvacOn) {\n    msg.alarm = {\n        rule: \"R4b\",\n        load: \"hvac\",\n        severity: \"warning\",\n        active: 1,\n        measured: d.hvac_kw,\n        expected: max_hvac_kw\n    };\n} else {\n    msg.alarm = { rule: \"R4b\", load: \"hvac\", severity: \"normal\", active: 0 };\n}\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 240,
+        "wires": [
+            [
+                "653214395b4b3ab4"
+            ]
+        ]
+    },
+    {
+        "id": "8f5248030c55f2d1",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 6",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1640,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "653214395b4b3ab4",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "State Machine & Masking",
+        "func": "// 1. التأكد من وجود البيانات\nif (!msg.normalized || !msg.alarm) {\n    return null;\n}\n\nlet d = msg.normalized;\nlet zone = d.zone;\nlet simTime = d.sim_time;\nlet rule = msg.alarm.rule;\nlet isDetected = (msg.alarm.active === 1);\n\n// ==========================================\n// 2. فلترة المموهات (Masking D1-D3)\n// ==========================================\nlet date = new Date(simTime * 1000);\nlet hour = date.getUTCHours();\nlet minutes = date.getUTCMinutes();\n\n// D1: التبريد المسبق (07:00 - 08:00) - نتجاهل عطل R3\nif (rule === \"R3\" && hour === 7) {\n    return null; // تجاهل الرسالة\n}\n\n// D2: التنظيف (18:00 - 19:30) مع وجود 3 أشخاص\nif ((hour === 18 || (hour === 19 && minutes <= 30)) && d.person_count === 3) {\n    return null; // تجاهل أي إنذار في هذه الفترة\n}\n\n// ==========================================\n// 3. آلة الحالات (State Machine Logic)\n// ==========================================\nlet stateKey = `state_${zone}_${rule}`;\nlet detectCountKey = `detect_${zone}_${rule}`;\nlet recoverCountKey = `recover_${zone}_${rule}`;\nlet lastTimeKey = `lastTime_${zone}_${rule}`;\n\nlet currentState = flow.get(stateKey) || \"Normal\";\nlet detectCount = flow.get(detectCountKey) || 0;\nlet recoverCount = flow.get(recoverCountKey) || 0;\nlet lastDetectedTime = flow.get(lastTimeKey) || 0;\n\n// --- معالجة خاصة لقاعدة R4a (مطلب Chucky) ---\nif (rule === \"R4a\") {\n    if (isDetected) {\n        // إذا مرت 15 دقيقة (900 ثانية) بدون كشف، نصفّر العداد\n        if ((simTime - lastDetectedTime) > 900) {\n            detectCount = 0;\n        }\n        flow.set(lastTimeKey, simTime);\n    } else if (d.hvac_cmd === \"ON\") {\n        // إذا كانت HVAC نشطة ولكن العينة لا تحقق الشرط، يصفّر العدّاد\n        detectCount = 0;\n    }\n}\n// ---------------------------------------------\n\nif (isDetected) {\n    // عداد الكشف يزيد\n    detectCount++;\n    recoverCount = 0; // تصفير عداد العودة للطبيعي\n\n    if (detectCount >= 12) {\n        currentState = \"Fault\";     // 12 عينة (60 دقيقة)\n    } else if (detectCount >= 3) {\n        currentState = \"Warning\";   // 3 عينات (15 دقيقة)\n    }\n} else {\n    // عداد العودة للطبيعي يزيد\n    recoverCount++;\n    detectCount = 0; // تصفير عداد الكشف\n\n    if (recoverCount >= 6) {\n        currentState = \"Normal\";    // 6 عينات (30 دقيقة)\n    }\n}\n\n// حفظ الحالة الجديدة في ذاكرة Node-RED\nflow.set(stateKey, currentState);\nflow.set(detectCountKey, detectCount);\nflow.set(recoverCountKey, recoverCount);\n\n// ==========================================\n// 4. تجهيز الرسالة النهائية للتدفق الرابع\n// ==========================================\nmsg.finalState = {\n    zone: zone,\n    rule: rule,\n    load: msg.alarm.load,\n    state: currentState, // Normal, Warning, Fault\n    sim_time: simTime,\n    measured: msg.alarm.measured || 0,\n    expected: msg.alarm.expected || 0\n};\nmsg.debugCount = detectCount;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 950,
+        "y": 120,
+        "wires": [
+            [
+                "696c63aa67af9060",
+                "d2dde5930fd50aaf",
+                "c77e2f937202d964"
+            ]
+        ]
+    },
+    {
+        "id": "9decd85819a70895",
+        "type": "inject",
+        "z": "d8b79fafae2b8730",
+        "name": "reset memory",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "reset",
+        "payloadType": "str",
+        "x": 130,
+        "y": 400,
+        "wires": [
+            [
+                "d8a5b3c1505e4a23"
+            ]
+        ]
+    },
+    {
+        "id": "d8a5b3c1505e4a23",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "AHHHHH",
+        "func": "// مسح جميع المتغيرات المخزنة في الذاكرة\nlet keys = flow.keys();\nfor (let i = 0; i < keys.length; i++) {\n    if (keys[i].startsWith(\"state_\") || keys[i].startsWith(\"detect_\") || keys[i].startsWith(\"recover_\") || keys[i].startsWith(\"lastTime_\")) {\n        flow.set(keys[i], null);\n    }\n}\nmsg.payload = \"Memory Cleared!\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 400,
+        "wires": [
+            [
+                "1e1579d76a74d5cc"
+            ]
+        ]
+    },
+    {
+        "id": "1e1579d76a74d5cc",
+        "type": "debug",
+        "z": "d8b79fafae2b8730",
+        "name": "debug 8",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 460,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "696c63aa67af9060",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "Format Gazebo Alert",
+        "func": "let state = msg.finalState.state;\nlet zone = msg.finalState.zone;\n\n// إعداد الموضوع حسب طلب حنين\nmsg.topic = `bms/${zone}/alert`;\n\n// تشغيل اللمبة (1) في حالة Warning أو Fault، وإطفاؤها (0) في حالة Normal\nif (state === \"Normal\") {\n    msg.payload = { \"active\": 0 };\n} else {\n    msg.payload = { \"active\": 1 };\n}\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1260,
+        "y": 60,
+        "wires": [
+            [
+                "125635aef619482e"
+            ]
+        ]
+    },
+    {
+        "id": "d2dde5930fd50aaf",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "Format InfluxDB",
+        "func": "if (msg.finalState.state === \"Normal\") {\n    return null;\n}\n\nlet timeVal = msg.finalState.simTime;\nif (timeVal === undefined || isNaN(timeVal)) {\n    return null; // تجاهل إذا لم يوجد وقت\n}\n\nmsg.payload = {\n    measurement: \"alarm\",\n    tags: {\n        zone: msg.finalState.zone,\n        load: msg.finalState.load,\n        rule: msg.finalState.rule,\n        severity: msg.finalState.state.toLowerCase()\n    },\n    fields: {\n        active: 1,\n        measured: msg.finalState.measured,\n        expected: msg.finalState.expected\n    },\n    timestamp: new Date(timeVal * 1000) // نستخدم المتغير الآمن\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1240,
+        "y": 120,
+        "wires": [
+            [
+                "296766c9938a29ec"
+            ]
+        ]
+    },
+    {
+        "id": "c77e2f937202d964",
+        "type": "function",
+        "z": "d8b79fafae2b8730",
+        "name": "Format CSV",
+        "func": "// 1. تجاهل الحالات الطبيعية (لا نكتبها في الملف)\nif (msg.finalState.state === \"Normal\") {\n    return null;\n}\n\n// 2. البحث عن الوقت بأي من الصيغتين لتجنب خطأ الانهيار\nlet timeVal = msg.finalState.simTime !== undefined ? msg.finalState.simTime : msg.finalState.sim_time;\n\n// 3. التحقق من وجود الوقت\nif (timeVal === undefined || isNaN(timeVal)) {\n    // إذا كان الوقت مفقوداً، سيتم طباعة محتوى الرسالة في الـ Debug لمعرفة السبب\n    node.warn(\"الوقت غير موجود! البيانات التي وصلت هي: \" + JSON.stringify(msg.finalState));\n    return null;\n}\n\n// 4. تحويل الوقت إلى صيغة ISO 8601 (UTC)\nlet timeStr = new Date(timeVal * 1000).toISOString();\n\n// 5. استخراج باقي البيانات\nlet zone = msg.finalState.zone;\nlet rule = msg.finalState.rule;\nlet severity = msg.finalState.state.toLowerCase();\nlet measured = msg.finalState.measured;\n\n// 6. بناء سطر الـ CSV\nlet csvLine = `${timeStr},${zone},${rule},${severity},${measured}\\n`;\n\n// 7. إرسال النص الجاهز لعقدة الحفظ\nmsg.payload = csvLine;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1230,
+        "y": 200,
+        "wires": [
+            [
+                "f08ceda0eb75850b"
+            ]
+        ]
+    },
+    {
+        "id": "125635aef619482e",
+        "type": "mqtt out",
+        "z": "d8b79fafae2b8730",
+        "name": "",
+        "topic": "",
+        "qos": "1",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "5b1f2d722bcf7956",
+        "x": 1450,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "296766c9938a29ec",
+        "type": "influxdb out",
+        "z": "d8b79fafae2b8730",
+        "influxdb": "62c815239ae71c2e",
+        "name": "influxdb",
+        "measurement": "",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "database",
+        "precisionV18FluxV20": "ms",
+        "retentionPolicyV18Flux": "",
+        "org": "bms",
+        "bucket": "bms",
+        "x": 1460,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "f08ceda0eb75850b",
+        "type": "file",
+        "z": "d8b79fafae2b8730",
+        "name": "alarms",
+        "filename": "C:/Users/asusv/OneDrive/Desktop/artifacts/alarms.csv",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": true,
+        "overwriteFile": "false",
+        "encoding": "none",
+        "x": 1450,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5b1f2d722bcf7956",
+        "type": "mqtt-broker",
+        "name": "",
+        "broker": "127.0.0.1",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "62c815239ae71c2e",
+        "type": "influxdb",
+        "hostname": "127.0.0.1",
+        "port": 8086,
+        "protocol": "http",
+        "database": "database",
+        "name": "",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "2.0",
+        "url": "http://localhost:8086",
+        "timeout": 10,
+        "rejectUnauthorized": true
+    },
+    {
+        "id": "daefa0e6079f5383",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-contrib-influxdb": "0.7.0"
+        }
+    }
+]
