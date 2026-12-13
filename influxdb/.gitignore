@@ -1,0 +1,14 @@
+# secrets
+.env
+*.token
+token*.txt
+
+# python
+venv/
+__pycache__/
+*.pyc
+
+# handover data package (shared separately by the simulator owner)
+handover_M2_M11_*/
+handover_*.zip
+*.csv
