@@ -79,3 +79,21 @@ python3 bridge/mqtt_to_gazebo.py
   mosquitto_sub -h localhost -t "bms/building/telemetry" -v
   ```
 - **تبطئة سرعة العرض في Gazebo:** لتبطئة تغيّر الأضواء والأشخاص أثناء العرض، عدّل قيمة `interval_seconds` في ملف `simulator/config/mqtt_config.yaml` (مثلاً من `0.01` إلى `0.2` أو `0.5`).
+
+## قاعدة البيانات الزمنية (InfluxDB v2)
+
+* **دليل التثبيت والإعداد الكامل:** [`influxdb/README.md`](influxdb/README.md)
+* **قاموس الوسوم والقياسات (المرجع الملزم للفريق):** [`influxdb/docs/TAGS_DICTIONARY.md`](influxdb/docs/TAGS_DICTIONARY.md)
+
+### التشغيل السريع لتحميل بيانات الاختبار
+بعد تثبيت InfluxDB وإنشاء المنظمة `bms` والـ Buckets (راجع `influxdb/README.md`):
+
+```bash
+pip install -r influxdb/requirements.txt
+export INFLUX_TOKEN="YOUR_TOKEN"
+
+# فحص بدون كتابة (يقرأ تلقائياً من artifacts/)
+python3 influxdb/scripts/load_to_influx.py f1 --dry-run
+
+# تحميل فعلي لملف واحد أو للكل (baseline, f1..f6, d2, d3, v2, all)
+python3 influxdb/scripts/load_to_influx.py f1
