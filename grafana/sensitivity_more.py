@@ -1,18 +1,18 @@
 """
-sensitivity_more.py  (م12 - منار)
-تحليل الحساسية للأعطال F1 و F2 و F3 و F6 (مع نسخة F6+ المحسّنة) (F4 بملف sensitivity_f4.py).
-لكل عطل: نغيّر قيمة عتبة وحدة، ونحسب Precision و Recall على مستوى "الإنذارات" (episodes)،
-مع زمن الكشف.
+sensitivity_more.py  (M12 - Manar)
+Sensitivity analysis for faults F1, F2, F3, and F6 (including enhanced F6+) (F4 is in sensitivity_f4.py).
+For each fault: varies one threshold parameter, and computes episode-level Precision and Recall
+along with detection delay.
 
-المطلوب بالمجلد (جنب هالملف):
-  03_natural_baseline/data_normal_42d_RC_precision.csv   (بيانات نظيفة لفحص الإنذارات الكاذبة)
+Required files in this folder (next to this script):
+  03_natural_baseline/data_normal_42d_RC_precision.csv   (clean data to check false alarms)
   04_v1_fault_datasets/data_v1_f1.csv  f2  f3  f6
   05_v1_ground_truth/ground_truth_v1_f1.csv  f2  f3  f6
-اختياري:
+Optional:
   06_demand_response_scenarios/data_v1_d2.csv  data_v1_d3.csv
 
-التشغيل:  python sensitivity_more.py
-الناتج:   artifacts/sensitivity_more.csv  و  artifacts/sensitivity_more.png
+Run:     python sensitivity_more.py
+Output:  artifacts/sensitivity_more.csv  and  artifacts/sensitivity_more.png
 """
 import sys
 from pathlib import Path
@@ -31,11 +31,11 @@ OUT_PNG = HERE / "artifacts" / "sensitivity_more.png"
 
 RATED_LIGHT_W = {"Z1": 4000, "Z2": 6000, "Z3": 1500}
 RATED_HVAC_W = {"Z1": 15000, "Z2": 25000, "Z3": 5000}
-SUSTAIN = 3            # 3 عينات شاذة ورا بعض (15 دقيقة) قبل الإنذار، حسب آلة الحالات بالخطة
+SUSTAIN = 3            # 3 consecutive anomalous samples (15 minutes) before triggering alarm, per plan state machine
 STEP_MIN = 5
 
 
-# ------------------------------------------------------------------ تحميل
+# ------------------------------------------------------------------ Data Loading
 def load(path, gt_path=None):
     d = pd.read_csv(path)
     d["t"] = pd.to_datetime(d["timestamp"], utc=True)
@@ -50,15 +50,15 @@ def load(path, gt_path=None):
 
 
 def after_hours(d):
-    """بعد الدوام + 30 دقيقة سماح. الدوام: الأحد–الخميس، 08:00–16:00 بالتوقيت المحلي."""
-    wd = d["local"].dt.weekday                 # الاثنين=0 ... الأحد=6
+    """After working hours + 30-minute grace period. Work hours: Sunday-Thursday, 08:00-16:00 local time."""
+    wd = d["local"].dt.weekday                 # Monday=0 ... Sunday=6
     m = d["local"].dt.hour * 60 + d["local"].dt.minute
     workday = wd.isin([6, 0, 1, 2, 3])
     return ~(workday & (m >= 8 * 60) & (m < 16 * 60 + 30))
 
 
 def run_length(mask, zone):
-    """طول السلسلة المتتالية من True داخل كل منطقة."""
+    """Length of consecutive True runs within each zone."""
     out = pd.Series(0, index=mask.index)
     for z in zone.unique():
         idx = zone.index[zone == z]
@@ -68,34 +68,34 @@ def run_length(mask, zone):
     return out
 
 
-# ------------------------------------------------------------------ قواعد الكشف
-def rule_f1(d, thr):                 # إنارة بعد الدوام، بدون ناس
+# ------------------------------------------------------------------ Detection Rules
+def rule_f1(d, thr):                 # Lighting ON after hours while unoccupied
     anomaly = ((d["light_power_w"] >= thr * d["room_id"].map(RATED_LIGHT_W))
                & (d["occupancy"] == "UNOCCUPIED") & after_hours(d))
     return anomaly, SUSTAIN
 
 
-def rule_f2(d, n):                   # إنارة عالقة: الأمر OFF والمنفّذ ON
+def rule_f2(d, n):                   # Stuck lighting: command is OFF while feedback is ON
     anomaly = (d["light_command"] == "OFF") & (d["light_feedback"] == "ON") & (d["occupancy"] == "UNOCCUPIED")
     return anomaly, int(n)
 
 
-def rule_f3(d, thr):                 # تكييف بلا ناس خارج التبريد المسبق
+def rule_f3(d, thr):                 # HVAC running while unoccupied outside precooling
     anomaly = ((d["hvac_power_w"] >= thr * d["room_id"].map(RATED_HVAC_W))
                & (d["occupancy"] == "UNOCCUPIED") & (d["precooling_active"] == 0))
     return anomaly, SUSTAIN
 
 
-def rule_f6(d, n):                   # n قراءات حرارة متطابقة ورا بعض
+def rule_f6(d, n):                   # n consecutive identical temperature readings
     v = d["temperature"].round(3)
     same_as_prev = (v == v.groupby(d["room_id"]).shift())
-    # العينة رقم k بالسلسلة المتطابقة لها k-1 تطابقات سابقة
+    # Sample k in an identical run has k-1 prior matches
     run = run_length(same_as_prev, d["room_id"]) + 1
     run[~same_as_prev] = 1
     return run >= int(n), 1
 
 
-def rule_f6_guard(d, n):             # نفس F6 + تجاهل الثبات القريب من نقطة الضبط (هناك الحرارة بتثبت طبيعياً)
+def rule_f6_guard(d, n):             # Same as F6 + ignore steady readings near setpoint (temperature stabilizes naturally there)
     base, _ = rule_f6(d, n)
     return base & ((d["temperature"] - d["temperature_setpoint"]).abs() > 0.3), 1
 
@@ -114,9 +114,9 @@ RULES = {
 }
 
 
-# ------------------------------------------------------------------ إنذارات (episodes)
+# ------------------------------------------------------------------ Episodes (Alarms)
 def episodes(d, anomaly, sustain):
-    """كل مجموعة عينات متتالية بعد تحقق شرط sustain = إنذار واحد. نرجّع (zone, بداية, نهاية)."""
+    """Each contiguous block of samples after sustain condition is met = one alarm episode. Returns (zone, start, end)."""
     run = run_length(anomaly, d["room_id"])
     alarm = run >= sustain
     eps = []
@@ -155,18 +155,18 @@ def evaluate(datasets, rule_fn, value):
     return tp, fp, n_events, detected, precision, recall, delay
 
 
-# ------------------------------------------------------------------ تشغيل
+# ------------------------------------------------------------------ Execution
 for p in (NORMAL,):
     if not p.exists():
-        raise SystemExit(f"ما لقيت الملف: {p}")
+        raise SystemExit(f"File not found: {p}")
 
 clean = [(load(NORMAL)[0], [])]
 for p in D_FILES:
     if p.exists():
         clean.append((load(p)[0], []))
-        print(f"تم تحميل {p.name}")
+        print(f"Loaded {p.name}")
     else:
-        print(f"(تخطّيت {p.name}: مو موجود)")
+        print(f"(Skipped {p.name}: not found)")
 
 rows = []
 for ft, cfg in RULES.items():
@@ -174,7 +174,7 @@ for ft, cfg in RULES.items():
     data_p = HERE / "04_v1_fault_datasets" / f"data_v1_{fkey}.csv"
     gt_p = HERE / "05_v1_ground_truth" / f"ground_truth_v1_{fkey}.csv"
     if not data_p.exists() or not gt_p.exists():
-        print(f"{ft}: ملفات ناقصة، تخطّيت")
+        print(f"{ft}: missing files, skipped")
         continue
     faulty = load(data_p, gt_p)
     datasets = [faulty] + clean
@@ -187,14 +187,14 @@ for ft, cfg in RULES.items():
         print(f"{cfg['fmt'].format(v):>8}{tp:>5}{fp:>6}{ne:>8}{det:>7}{pr:>11.3f}{rc:>8.3f}{dl:>11.1f}")
     good = [r for r in rows if r["fault"] == ft and r["precision"] == 1.0 and r["recall"] == 1.0]
     if good:
-        print(f"-> Precision=1 و Recall=1 من {min(r['value'] for r in good)} إلى {max(r['value'] for r in good)}")
+        print(f"-> Precision=1 and Recall=1 from {min(r['value'] for r in good)} to {max(r['value'] for r in good)}")
     else:
-        print("-> ما في قيمة بتعطي Precision=1 و Recall=1 مع بعض")
+        print("-> No threshold value achieves both Precision=1 and Recall=1 simultaneously")
 
 res = pd.DataFrame(rows)
 OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
 res.to_csv(OUT_CSV, index=False)
-print(f"\nانحفظ الجدول: {OUT_CSV}")
+print(f"\nTable saved: {OUT_CSV}")
 
 try:
     import matplotlib
@@ -215,6 +215,6 @@ try:
     axes.ravel()[-1].axis("off")
     fig.tight_layout()
     fig.savefig(OUT_PNG, dpi=150)
-    print(f"انحفظ الرسم: {OUT_PNG}")
+    print(f"Plot saved: {OUT_PNG}")
 except ImportError:
-    print("ما في matplotlib: pip install matplotlib")
+    print("matplotlib not installed: pip install matplotlib")

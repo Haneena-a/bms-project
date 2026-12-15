@@ -1,9 +1,9 @@
 """
-build_baseline.py  (م7 - منار)
-1) يقرأ البيانات النظيفة ويطلع artifacts/baseline.json
-2) وبعدها يفحص النتيجة لحاله (أسبوع 3 النظيف + ملف F4 إذا موجود)
-مكان الملف: جوّا مجلد BMS_MANAR (جنب مجلد 03_natural_baseline)
-التشغيل:   python build_baseline.py
+build_baseline.py  (M7 - Manar)
+1) Reads clean baseline data and outputs artifacts/baseline.json
+2) Automatically validates the result (clean Week 3 + F4 dataset if available)
+Location: inside grafana/ (next to 03_natural_baseline)
+Run:      python build_baseline.py
 """
 import json
 import sys
@@ -12,29 +12,29 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.stdout.reconfigure(encoding="utf-8")   # عشان العربي يطلع صح بالتيرمنال
+sys.stdout.reconfigure(encoding="utf-8")
 
 # ------------------------------------------------------------------
-# 1) الإعدادات (غيّري هون بس إذا تغيّر شي)
+# 1) Configuration (edit here only if parameters change)
 # ------------------------------------------------------------------
 HERE = Path(__file__).resolve().parent
 CSV_PATH = HERE / "03_natural_baseline" / "data_normal_42d_RC_precision.csv"
 OUT_PATH = HERE / "artifacts" / "baseline.json"
 
 ZONES = ["Z1", "Z2", "Z3"]
-TRAIN_DAYS = 14                 # الأسبوعين 1-2 فقط
-SAMPLE_SEC = 300                # عينة كل 5 دقايق
-RATED_HVAC_W = {"Z1": 15000, "Z2": 25000, "Z3": 5000}   # من building_config.yaml
+TRAIN_DAYS = 14                 # Weeks 1-2 only
+SAMPLE_SEC = 300                # One sample every 5 minutes
+RATED_HVAC_W = {"Z1": 15000, "Z2": 25000, "Z3": 5000}   # From building_config.yaml
 STAT_COLS = ["temperature", "outdoor_temperature", "person_count",
-            "light_power_w", "hvac_power_w", "hvac_cooling_power_kw"]
-ON_FRACTION = 0.01              # التكييف "شغال فعلاً" إذا استهلاكه > 1% من قدرته (5% كان يترك عينات قليلة بـ Z1)
+             "light_power_w", "hvac_power_w", "hvac_cooling_power_kw"]
+ON_FRACTION = 0.01              # HVAC considered "actually ON" if power > 1% of rated capacity (5% left too few samples in Z1)
 
 
 # ------------------------------------------------------------------
-# 2) دوال مساعدة
+# 2) Helper functions
 # ------------------------------------------------------------------
 def mad_sigma(x):
-    """انحراف معياري قوي: 1.4826 × MAD. ما بيتأثر بالقيم الشاذة."""
+    """Robust standard deviation: 1.4826 * MAD. Unaffected by outliers."""
     x = np.asarray(x, dtype=float)
     if len(x) == 0:
         return float("nan")
@@ -46,21 +46,21 @@ def num(v):
 
 
 # ------------------------------------------------------------------
-# 3) قراءة البيانات وقص أول أسبوعين
+# 3) Load data and slice the first two weeks
 # ------------------------------------------------------------------
 if not CSV_PATH.exists():
-    raise SystemExit(f"ما لقيت الملف: {CSV_PATH}\nتأكدي إن مجلد 03_natural_baseline جنب هالسكربت.")
+    raise SystemExit(f"File not found: {CSV_PATH}\nMake sure 03_natural_baseline is placed next to this script.")
 
 df = pd.read_csv(CSV_PATH)
 t0 = df["sim_time"].min()
 train = df[df["sim_time"] < t0 + TRAIN_DAYS * 86400].copy()
 
 expected = TRAIN_DAYS * 86400 // SAMPLE_SEC
-print(f"عدد الصفوف الكلي: {len(df)}")
-print(f"صفوف التدريب (أول {TRAIN_DAYS} يوم): {len(train)}  (المتوقع {expected * len(ZONES)})")
+print(f"Total rows: {len(df)}")
+print(f"Training rows (first {TRAIN_DAYS} days): {len(train)}  (expected {expected * len(ZONES)})")
 
 # ------------------------------------------------------------------
-# 4) حساب الـ baseline لكل منطقة
+# 4) Compute baseline metrics per zone
 # ------------------------------------------------------------------
 baseline = {
     "meta": {
@@ -75,24 +75,24 @@ baseline = {
 for z in ZONES:
     d = train[train["room_id"] == z]
     if len(d) != expected:
-        print(f"تنبيه: {z} فيها {len(d)} عينة بدل {expected}")
+        print(f"Warning: {z} has {len(d)} samples instead of {expected}")
 
-    # --- أ) انحدار التكييف (معادلة الخطة): P = a + b*T_out + c*occ ---
+    # --- a) HVAC regression (plan equation): P = a + b*T_out + c*occ ---
     X = np.column_stack([np.ones(len(d)), d["outdoor_temperature"], d["person_count"]])
     y = d["hvac_power_w"].to_numpy(dtype=float)
     (a, b, c), *_ = np.linalg.lstsq(X, y, rcond=None)
     resid = y - X @ np.array([a, b, c])
     r2 = 1 - resid.var() / y.var() if y.var() > 0 else float("nan")
 
-    # --- ب) COP الفعلي (أنسب لكشف F4): فقط لما التكييف شغال ---
+    # --- b) Effective COP (best suited for F4 detection): only when HVAC is ON ---
     on = d[d["hvac_power_w"] > ON_FRACTION * RATED_HVAC_W[z]]
     cop = on["hvac_cooling_power_kw"] * 1000.0 / on["hvac_power_w"]
 
-    # --- ج) الإنارة ---
+    # --- c) Lighting ---
     lights_on = d[d["light_feedback"] == "ON"]
     lights_off = d[d["light_feedback"] == "OFF"]
 
-    # --- د) الحرارة والإشغال ---
+    # --- d) Temperature and occupancy ---
     occupied = d["occupancy"] == "OCCUPIED"
 
     baseline[z] = {
@@ -101,7 +101,7 @@ for z in ZONES:
             "resid_median": float(np.median(resid)),
             "resid_sigma": mad_sigma(resid),
             "r2": num(r2),
-            "note": "R2 منخفض لأن التكييف on/off. استخدمي cop للكشف عن F4.",
+            "note": "R2 is low because HVAC operates in on/off mode. Use cop for F4 detection.",
         },
         "hvac": {
             "p_max_w": float(y.max()),
@@ -130,7 +130,7 @@ for z in ZONES:
         },
     }
 
-    # --- هـ) إحصائيات وصفية: المتوسط، الانحراف المعياري، الوسيط، MAD، الحد الأدنى والأعلى، المدى ---
+    # --- e) Descriptive statistics: mean, std, median, MAD, min, max, range ---
     baseline[z]["stats"] = {}
     for col_name in STAT_COLS:
         v = d[col_name].astype(float)
@@ -145,20 +145,20 @@ for z in ZONES:
         }
 
 # ------------------------------------------------------------------
-# 5) كتابة الملف + ملخص
+# 5) Write output file + summary
 # ------------------------------------------------------------------
 OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 with open(OUT_PATH, "w", encoding="utf-8") as f:
     json.dump(baseline, f, indent=2, ensure_ascii=False)
 
-print(f"\nتم. انكتب: {OUT_PATH}\n")
-print(f"{'منطقة':<6}{'COP وسيط':>10}{'COP σ':>10}{'R2 انحدار':>12}{'إنارة ON (W)':>14}")
+print(f"\nDone. Written to: {OUT_PATH}\n")
+print(f"{'Zone':<6}{'COP_Med':>10}{'COP_sig':>10}{'R2_Reg':>12}{'Light_ON(W)':>14}")
 for z in ZONES:
     h = baseline[z]["hvac"]; r = baseline[z]["hvac_regression"]; l = baseline[z]["lighting"]
     print(f"{z:<6}{h['cop_median']:>10.3f}{h['cop_sigma']:>10.4f}{r['r2']:>12.3f}{l['on_power_w_median']:>14.1f}")
 
 
-print("\n--- إحصائيات وصفية (أول 14 يوم) ---")
+print("\n--- Descriptive Statistics (First 14 Days) ---")
 print(f"{'zone':<5}{'column':<24}{'mean':>10}{'std':>10}{'median':>10}{'min':>10}{'max':>10}{'range':>10}")
 for z in ZONES:
     for col_name, st in baseline[z]["stats"].items():
@@ -166,34 +166,34 @@ for z in ZONES:
               f"{st['min']:>10.2f}{st['max']:>10.2f}{st['range']:>10.2f}")
 
 # ------------------------------------------------------------------
-# 6) فحص تلقائي للنتيجة
+# 6) Automated result verification
 # ------------------------------------------------------------------
-print("\n--- فحص النتيجة ---")
+print("\n--- Result Verification ---")
 ok_all = True
 
 def check(cond, text):
     global ok_all
-    print(("[OK]   " if cond else "[فشل] ") + text)
+    print(("[OK]   " if cond else "[FAIL] ") + text)
     ok_all = ok_all and bool(cond)
 
 def cop_of(d, z):
     on_ = d[d["hvac_power_w"] > ON_FRACTION * RATED_HVAC_W[z]]
     return on_["hvac_cooling_power_kw"] * 1000.0 / on_["hvac_power_w"]
 
-# أ) الأرقام نفسها
+# a) Core metrics
 for z in ZONES:
     h = baseline[z]["hvac"]
-    check(abs(h["cop_median"] - 3.0) < 0.01, f"{z}: COP الوسيط = {h['cop_median']:.3f} (المتوقع 3.0)")
-    check(h["on_samples_used_for_cop"] > 100, f"{z}: عدد عينات COP = {h['on_samples_used_for_cop']} (لازم > 100)")
+    check(abs(h["cop_median"] - 3.0) < 0.01, f"{z}: Median COP = {h['cop_median']:.3f} (expected 3.0)")
+    check(h["on_samples_used_for_cop"] > 100, f"{z}: COP sample count = {h['on_samples_used_for_cop']} (must be > 100)")
 
-# ب) الأسبوع 3 النظيف: ما لازم يطلع أي إنذار
+# b) Clean Week 3: no false alarms should trigger
 wk3 = df[(df["sim_time"] >= t0 + 14 * 86400) & (df["sim_time"] < t0 + 21 * 86400)]
 for z in ZONES:
-    thr = baseline[z]["hvac"]["cop_median"] - 0.1      # عتبة تجريبية بسيطة
+    thr = baseline[z]["hvac"]["cop_median"] - 0.1      # Simple test threshold
     bad = int((cop_of(wk3[wk3["room_id"] == z], z) < thr).sum())
-    check(bad == 0, f"{z}: عينات COP تحت {thr:.2f} بالأسبوع 3 النظيف = {bad} (لازم 0)")
+    check(bad == 0, f"{z}: COP samples below {thr:.2f} in clean Week 3 = {bad} (must be 0)")
 
-# ج) ملف F4 (اختياري): لازم يطلع شي بمنطقة وحدة على الأقل
+# c) F4 dataset (optional): fault should be detected in at least one zone
 F4_PATH = HERE / "04_v1_fault_datasets" / "data_v1_f4.csv"
 if F4_PATH.exists():
     f4 = pd.read_csv(F4_PATH)
@@ -202,9 +202,9 @@ if F4_PATH.exists():
         thr = baseline[z]["hvac"]["cop_median"] - 0.1
         c = cop_of(f4[f4["room_id"] == z], z)
         total += int((c < thr).sum())
-        print(f"       F4 {z}: عينات تحت {thr:.2f} = {int((c < thr).sum())}  (أدنى COP = {c.min():.2f})")
-    check(total > 0, "F4: النظام لقى العطل بمنطقة وحدة على الأقل")
+        print(f"       F4 {z}: samples below {thr:.2f} = {int((c < thr).sum())}  (min COP = {c.min():.2f})")
+    check(total > 0, "F4: System detected the fault in at least one zone")
 else:
-    print("       (ملف data_v1_f4.csv مو موجود، تخطّيت فحص F4. عادي)")
+    print("       (data_v1_f4.csv not found, skipped F4 check. Normal)")
 
-print("\n" + ("كل الفحوصات نجحت" if ok_all else "في فحص فشل، ابعتيلي كل اللي طلع بالتيرمنال"))
+print("\n" + ("All checks passed!" if ok_all else "One or more checks failed; review terminal output above."))

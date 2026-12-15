@@ -1,17 +1,17 @@
 """
-sensitivity_f4.py  (م12 - منار)
-تحليل الحساسية لعطل F4 (هبوط COP):
-نجرّب عتبات COP مختلفة ونحسب Precision و Recall لكل عتبة، ونرسم المنحنى.
+sensitivity_f4.py  (M12 - Manar)
+Sensitivity analysis for fault F4 (COP drop):
+Tests different COP thresholds, computes Precision and Recall for each threshold, and plots the curve.
 
-المطلوب بالمجلد (جنب هالملف):
+Required files in this folder (next to this script):
   04_v1_fault_datasets/data_v1_f4.csv
   05_v1_ground_truth/ground_truth_v1_f4.csv
-  artifacts/baseline.json                      (من build_baseline.py)
-اختياري (لفحص الإنذارات الكاذبة على أحداث D2 و D3):
-  06_demand_response_scenarios/data_v1_d2.csv  و data_v1_d3.csv
+  artifacts/baseline.json                      (from build_baseline.py)
+Optional (to check false alarms on D2 and D3 events):
+  06_demand_response_scenarios/data_v1_d2.csv  and data_v1_d3.csv
 
-التشغيل:  python sensitivity_f4.py
-الناتج:   artifacts/sensitivity_f4.csv  و  artifacts/sensitivity_f4.png
+Run:     python sensitivity_f4.py
+Output:  artifacts/sensitivity_f4.csv  and  artifacts/sensitivity_f4.png
 """
 import json
 import sys
@@ -32,13 +32,13 @@ OUT_CSV = HERE / "artifacts" / "sensitivity_f4.csv"
 OUT_PNG = HERE / "artifacts" / "sensitivity_f4.png"
 
 RATED_HVAC_W = {"Z1": 15000, "Z2": 25000, "Z3": 5000}
-ON_FRACTION = 0.01          # نفس القيمة بـ build_baseline.py
-MIN_HITS = 3                # لازم 3 عينات شاذة (تكييف شغال) ضمن العطل حتى نعتبره انكشف
-THRESHOLDS = [round(x, 2) for x in np.arange(1.5, 3.31, 0.1)]   # عتبات COP للتجربة
+ON_FRACTION = 0.01          # Same value as in build_baseline.py
+MIN_HITS = 3                # At least 3 anomalous samples (HVAC ON) within the fault window to consider it detected
+THRESHOLDS = [round(x, 2) for x in np.arange(1.5, 3.31, 0.1)]   # COP thresholds to test
 
 for p in (F4_CSV, F4_GT, BASELINE):
     if not p.exists():
-        raise SystemExit(f"ما لقيت الملف: {p}")
+        raise SystemExit(f"File not found: {p}")
 
 cop_nominal = json.load(open(BASELINE, encoding="utf-8"))["Z1"]["hvac"]["cop_median"]
 
@@ -53,7 +53,7 @@ def load(path):
     return d
 
 
-# --- بيانات F4 + الحقيقة المرجعية ---
+# --- F4 dataset + ground truth ---
 f4 = load(F4_CSV)
 gt = pd.read_csv(F4_GT)
 f4["fault"] = False
@@ -61,24 +61,24 @@ for _, ev in gt.iterrows():
     s, e = pd.to_datetime(ev["start_time"]), pd.to_datetime(ev["end_time"])
     f4.loc[(f4["room_id"] == ev["room_id"]) & (f4["t"] >= s) & (f4["t"] < e), "fault"] = True
 
-# --- أحداث طبيعية (ما لازم تطلع عليها إنذارات) ---
+# --- Normal events (should not trigger false alarms) ---
 extras = []
 for p in EXTRA_CSVS:
     if p.exists():
         x = load(p)
         x["fault"] = False
         extras.append(x)
-        print(f"تم تحميل {p.name}")
+        print(f"Loaded {p.name}")
     else:
-        print(f"(تخطّيت {p.name}: مو موجود)")
+        print(f"(Skipped {p.name}: not found)")
 all_data = pd.concat([f4] + extras, ignore_index=True)
 on = all_data[all_data["on"]]
 
 n_fault_on = int(on["fault"].sum())
-print(f"\nCOP الطبيعي = {cop_nominal:.3f}")
-print(f"عينات تكييف شغال داخل العطل: {n_fault_on} | خارجه: {int((~on['fault']).sum())}\n")
+print(f"\nNormal COP = {cop_nominal:.3f}")
+print(f"HVAC ON samples inside fault window: {n_fault_on} | outside: {int((~on['fault']).sum())}\n")
 
-# --- تجربة العتبات ---
+# --- Threshold sweep ---
 rows = []
 for thr in THRESHOLDS:
     alarm = on["cop"] <= thr
@@ -87,7 +87,7 @@ for thr in THRESHOLDS:
     fn = int((~alarm & on["fault"]).sum())
     precision = tp / (tp + fp) if (tp + fp) else float("nan")
     recall = tp / (tp + fn) if (tp + fn) else float("nan")
-    detected = tp >= MIN_HITS                     # هل انكشف العطل كحدث؟
+    detected = tp >= MIN_HITS                     # Was the fault detected as an event?
     rows.append({"cop_threshold": thr, "TP": tp, "FP": fp, "FN": fn,
                  "precision": precision, "recall": recall, "event_detected": detected})
 res = pd.DataFrame(rows)
@@ -97,18 +97,18 @@ res.to_csv(OUT_CSV, index=False)
 
 print(f"{'thr':>5}{'TP':>6}{'FP':>7}{'FN':>6}{'precision':>11}{'recall':>9}  event")
 for r in res.itertuples():
-    print(f"{r.cop_threshold:>5.1f}{r.TP:>6}{r.FP:>7}{r.FN:>6}{r.precision:>11.3f}{r.recall:>9.3f}  {'نعم' if r.event_detected else 'لا'}")
+    print(f"{r.cop_threshold:>5.1f}{r.TP:>6}{r.FP:>7}{r.FN:>6}{r.precision:>11.3f}{r.recall:>9.3f}  {'Yes' if r.event_detected else 'No'}")
 
-# --- أفضل مجال للعتبة: Precision = 1 و Recall = 1 ---
+# --- Optimal threshold range: Precision = 1 and Recall = 1 ---
 good = res[(res["precision"] == 1.0) & (res["recall"] == 1.0)]
 if len(good):
     lo, hi = good["cop_threshold"].min(), good["cop_threshold"].max()
-    print(f"\nالعتبات اللي بتعطي Precision=1 و Recall=1: من {lo} إلى {hi}")
-    print(f"اقتراح: خدي العتبة اللي بالنص تقريباً = {round((lo + hi) / 2, 1)} (بعيدة عن الحدّين، فآمنة)")
+    print(f"\nThresholds achieving Precision=1 and Recall=1: from {lo} to {hi}")
+    print(f"Suggestion: pick the midpoint threshold ~= {round((lo + hi) / 2, 1)} (far from both edges, so safe)")
 else:
-    print("\nما في عتبة بتعطي Precision و Recall = 1 مع بعض. شوفي الجدول.")
+    print("\nNo threshold achieves both Precision=1 and Recall=1 simultaneously. Check the table above.")
 
-# --- الرسم ---
+# --- Plotting ---
 try:
     import matplotlib
     matplotlib.use("Agg")
@@ -127,8 +127,8 @@ try:
     ax.legend()
     fig.tight_layout()
     fig.savefig(OUT_PNG, dpi=150)
-    print(f"\nانحفظ الرسم: {OUT_PNG}")
+    print(f"\nPlot saved: {OUT_PNG}")
 except ImportError:
-    print("\nما في matplotlib، فما انرسم المنحنى. نزّليها بـ: pip install matplotlib")
+    print("\nmatplotlib not installed; skipped plotting. Install via: pip install matplotlib")
 
-print(f"انحفظ الجدول: {OUT_CSV}")
+print(f"Table saved: {OUT_CSV}")
