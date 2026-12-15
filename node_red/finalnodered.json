@@ -35,7 +35,7 @@
         "type": "function",
         "z": "d8b79fafae2b8730",
         "name": "Normalize Data",
-        "func": "// تحويل الوحدات وتوحيد الأسماء بناءً على الملف الجديد من دعاء\nlet zone = msg.payload.room_id;\nlet isOccupied = (msg.payload.occupancy === \"OCCUPIED\");\n\n// تحويل القدرة من واط إلى كيلوواط\nlet light_kw = msg.payload.light_power_w / 1000;\nlet hvac_kw = msg.payload.hvac_power_w / 1000;\n\n// إعداد الرسالة الموحدة\nmsg.normalized = {\n    zone: zone,\n    sim_time: msg.payload.sim_time,\n    temp_in: msg.payload.temperature,\n    setpoint: msg.payload.temperature_setpoint,\n    occ: isOccupied,\n    person_count: msg.payload.person_count,\n    light_cmd: msg.payload.light_command,\n    light_state: msg.payload.light_feedback,\n    light_kw: light_kw,\n    hvac_cmd: msg.payload.hvac_command,\n    hvac_kw: hvac_kw,\n    // إضافة الحقول الجديدة من ملف دعاء\n    precooling_active: msg.payload.precooling_active,\n    hvac_fraction: msg.payload.hvac_command_fraction\n};\n\nreturn msg;",
+        "func": "// تحويل الوحدات وتوحيد الأسماء بناءً على الملف الجديد من دعاء\nlet zone = msg.payload.room_id;\nlet isOccupied = (msg.payload.occupancy === \"OCCUPIED\");\n\n// تحويل القدرة من واط إلى كيلوواط\nlet light_kw = msg.payload.light_power_w / 1000;\nlet hvac_kw = msg.payload.hvac_power_w / 1000;\n\n// إعداد الرسالة الموحدة\nmsg.normalized = {\n    zone: zone,\n    sim_time: msg.payload.sim_time,\n    temp_in: msg.payload.temperature,\n    setpoint: msg.payload.temperature_setpoint,\n    occ: isOccupied,\n    person_count: msg.payload.person_count,\n    light_cmd: msg.payload.light_command,\n    light_state: msg.payload.light_feedback,\n    light_kw: light_kw,\n    hvac_cmd: msg.payload.hvac_command,\n    hvac_kw: hvac_kw,\n    // إضافة الحقول الجديدة من ملف دعاء\n    precooling_active: msg.payload.precooling_active,\n    hvac_fraction: msg.payload.hvac_command_fraction,\n    cop: (msg.payload.hvac_power_w > 0 && msg.payload.hvac_cooling_power_kw !== undefined) ? (msg.payload.hvac_cooling_power_kw * 1000 / msg.payload.hvac_power_w) : (msg.payload.cop || 3.0)\n};\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -385,7 +385,7 @@
         "type": "function",
         "z": "d8b79fafae2b8730",
         "name": "Format InfluxDB",
-        "func": "if (msg.finalState.state === \"Normal\") {\n    return null;\n}\n\nlet timeVal = msg.finalState.simTime;\nif (timeVal === undefined || isNaN(timeVal)) {\n    return null; // تجاهل إذا لم يوجد وقت\n}\n\nmsg.payload = {\n    measurement: \"alarm\",\n    tags: {\n        zone: msg.finalState.zone,\n        load: msg.finalState.load,\n        rule: msg.finalState.rule,\n        severity: msg.finalState.state.toLowerCase()\n    },\n    fields: {\n        active: 1,\n        measured: msg.finalState.measured,\n        expected: msg.finalState.expected\n    },\n    timestamp: new Date(timeVal * 1000) // نستخدم المتغير الآمن\n};\nreturn msg;",
+        "func": "if (msg.finalState.state === \"Normal\") {\n    return null;\n}\n\nlet timeVal = msg.finalState.sim_time;\nif (timeVal === undefined || isNaN(timeVal)) {\n    return null; // تجاهل إذا لم يوجد وقت\n}\n\nmsg.payload = {\n    measurement: \"alarm\",\n    tags: {\n        zone: msg.finalState.zone,\n        load: msg.finalState.load,\n        rule: msg.finalState.rule,\n        severity: msg.finalState.state.toLowerCase()\n    },\n    fields: {\n        active: 1,\n        measured: msg.finalState.measured,\n        expected: msg.finalState.expected\n    },\n    timestamp: new Date(timeVal * 1000) // نستخدم المتغير الآمن\n};\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -405,7 +405,7 @@
         "type": "function",
         "z": "d8b79fafae2b8730",
         "name": "Format CSV",
-        "func": "// 1. تجاهل الحالات الطبيعية (لا نكتبها في الملف)\nif (msg.finalState.state === \"Normal\") {\n    return null;\n}\n\n// 2. البحث عن الوقت بأي من الصيغتين لتجنب خطأ الانهيار\nlet timeVal = msg.finalState.simTime !== undefined ? msg.finalState.simTime : msg.finalState.sim_time;\n\n// 3. التحقق من وجود الوقت\nif (timeVal === undefined || isNaN(timeVal)) {\n    // إذا كان الوقت مفقوداً، سيتم طباعة محتوى الرسالة في الـ Debug لمعرفة السبب\n    node.warn(\"الوقت غير موجود! البيانات التي وصلت هي: \" + JSON.stringify(msg.finalState));\n    return null;\n}\n\n// 4. تحويل الوقت إلى صيغة ISO 8601 (UTC)\nlet timeStr = new Date(timeVal * 1000).toISOString();\n\n// 5. استخراج باقي البيانات\nlet zone = msg.finalState.zone;\nlet rule = msg.finalState.rule;\nlet severity = msg.finalState.state.toLowerCase();\nlet measured = msg.finalState.measured;\n\n// 6. بناء سطر الـ CSV\nlet csvLine = `${timeStr},${zone},${rule},${severity},${measured}\\n`;\n\n// 7. إرسال النص الجاهز لعقدة الحفظ\nmsg.payload = csvLine;\nreturn msg;",
+        "func": "// 1. تجاهل الحالات الطبيعية (لا نكتبها في الملف)\nif (msg.finalState.state === \"Normal\") {\n    return null;\n}\n\n// 2. البحث عن الوقت بأي من الصيغتين لتجنب خطأ الانهيار\nlet timeVal = msg.finalState.sim_time !== undefined ? msg.finalState.sim_time : msg.finalState.sim_time;\n\n// 3. التحقق من وجود الوقت\nif (timeVal === undefined || isNaN(timeVal)) {\n    // إذا كان الوقت مفقوداً، سيتم طباعة محتوى الرسالة في الـ Debug لمعرفة السبب\n    node.warn(\"الوقت غير موجود! البيانات التي وصلت هي: \" + JSON.stringify(msg.finalState));\n    return null;\n}\n\n// 4. تحويل الوقت إلى صيغة ISO 8601 (UTC)\nlet timeStr = new Date(timeVal * 1000).toISOString();\n\n// 5. استخراج باقي البيانات\nlet zone = msg.finalState.zone;\nlet rule = msg.finalState.rule;\nlet severity = msg.finalState.state.toLowerCase();\nlet measured = msg.finalState.measured;\n\n// 6. بناء سطر الـ CSV\nlet csvLine = `${timeStr},${zone},${rule},${severity},${measured}\\n`;\n\n// 7. إرسال النص الجاهز لعقدة الحفظ\nmsg.payload = csvLine;\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -461,7 +461,7 @@
         "type": "file",
         "z": "d8b79fafae2b8730",
         "name": "alarms",
-        "filename": "C:/Users/asusv/OneDrive/Desktop/artifacts/alarms.csv",
+        "filename": "/home/haneen/bms-project/artifacts/alarms.csv",
         "filenameType": "str",
         "appendNewline": true,
         "createDir": true,
@@ -634,5 +634,26 @@
         "modules": {
             "node-red-contrib-influxdb": "0.7.0"
         }
+    },
+    {
+        "id": "a1b2c3d4e5f60001",
+        "type": "mqtt in",
+        "z": "d8b79fafae2b8730",
+        "name": "BMS Telemetry In",
+        "topic": "bms/building/telemetry",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "5b1f2d722bcf7956",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 820,
+        "y": 60,
+        "wires": [
+            [
+                "2c4cf78fba04a1dc"
+            ]
+        ]
     }
 ]
