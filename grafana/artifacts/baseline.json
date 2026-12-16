@@ -1,0 +1,285 @@
+{
+  "meta": {
+    "source_file": "data_normal_42d_RC_precision.csv",
+    "train_days": 14,
+    "sample_seconds": 300,
+    "train_start_sim_time": 1767225600,
+    "train_end_sim_time": 1768435200
+  },
+  "Z1": {
+    "hvac_regression": {
+      "a": -101.1605270440041,
+      "b_T_out": 5.17855169856118,
+      "c_occ": 38.950939008263695,
+      "resid_median": -37.987157096334826,
+      "resid_sigma": 24.86813750370095,
+      "r2": 0.039504140392804366,
+      "note": "R2 is low because HVAC operates in on/off mode. Use cop for F4 detection."
+    },
+    "hvac": {
+      "p_max_w": 15000.0,
+      "on_fraction": 0.21502976190476192,
+      "on_samples_used_for_cop": 867,
+      "cop_median": 3.0000920979922636,
+      "cop_sigma": 0.0008690312118781462,
+      "cop_p01": 2.998909487459106,
+      "cop_p99": 3.0012238540275926
+    },
+    "lighting": {
+      "on_power_w_median": 4000.0,
+      "on_power_w_sigma": 0.0,
+      "off_power_w_max": 0.0,
+      "on_fraction": 0.23809523809523808
+    },
+    "temperature": {
+      "median": 25.578,
+      "sigma": 2.250586800000001,
+      "occupied_median": 24.058,
+      "unoccupied_median": 25.622
+    },
+    "occupancy": {
+      "occupied_fraction": 0.23809523809523808,
+      "person_count_max": 8
+    },
+    "stats": {
+      "temperature": {
+        "mean": 25.840800099206348,
+        "std": 1.8819675856061207,
+        "median": 25.578,
+        "mad_sigma": 2.250586800000001,
+        "min": 22.011,
+        "max": 29.951,
+        "range": 7.940000000000001
+      },
+      "outdoor_temperature": {
+        "mean": 30.0,
+        "std": 3.5359810102414144,
+        "median": 30.0,
+        "mad_sigma": 5.242473600000002,
+        "min": 25.0,
+        "max": 35.0,
+        "range": 10.0
+      },
+      "person_count": {
+        "mean": 1.9047619047619047,
+        "std": 3.4077642960236303,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 8.0,
+        "range": 8.0
+      },
+      "light_power_w": {
+        "mean": 952.3809523809524,
+        "std": 1703.8821480118154,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 4000.0,
+        "range": 4000.0
+      },
+      "hvac_power_w": {
+        "mean": 128.3882886904762,
+        "std": 723.6827133145322,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 15000.0,
+        "range": 15000.0
+      },
+      "hvac_cooling_power_kw": {
+        "mean": 0.3851708829365079,
+        "std": 2.17106212017541,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 45.0,
+        "range": 45.0
+      }
+    }
+  },
+  "Z2": {
+    "hvac_regression": {
+      "a": -187.62457509005768,
+      "b_T_out": 8.695690039315954,
+      "c_occ": 32.147580708721556,
+      "resid_median": -58.376496122190645,
+      "resid_sigma": 41.43562738805949,
+      "r2": 0.0698451553307401,
+      "note": "R2 is low because HVAC operates in on/off mode. Use cop for F4 detection."
+    },
+    "hvac": {
+      "p_max_w": 25000.0,
+      "on_fraction": 0.1453373015873016,
+      "on_samples_used_for_cop": 447,
+      "cop_median": 2.9999937330400397,
+      "cop_sigma": 0.00022682148880331495,
+      "cop_p01": 2.99968070047182,
+      "cop_p99": 3.000322501510602
+    },
+    "lighting": {
+      "on_power_w_median": 6000.0,
+      "on_power_w_sigma": 0.0,
+      "off_power_w_max": 0.0,
+      "on_fraction": 0.23809523809523808
+    },
+    "temperature": {
+      "median": 25.373,
+      "sigma": 1.8302697000000008,
+      "occupied_median": 24.002,
+      "unoccupied_median": 25.401
+    },
+    "occupancy": {
+      "occupied_fraction": 0.23809523809523808,
+      "person_count_max": 20
+    },
+    "stats": {
+      "temperature": {
+        "mean": 25.652657490079367,
+        "std": 1.8151038734586935,
+        "median": 25.373,
+        "mad_sigma": 1.8302697000000008,
+        "min": 22.009,
+        "max": 29.601,
+        "range": 7.591999999999999
+      },
+      "outdoor_temperature": {
+        "mean": 30.0,
+        "std": 3.5359810102414144,
+        "median": 30.0,
+        "mad_sigma": 5.242473600000002,
+        "min": 25.0,
+        "max": 35.0,
+        "range": 10.0
+      },
+      "person_count": {
+        "mean": 4.761904761904762,
+        "std": 8.519410740059074,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 20.0,
+        "range": 20.0
+      },
+      "light_power_w": {
+        "mean": 1428.5714285714287,
+        "std": 2555.823222017723,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 6000.0,
+        "range": 6000.0
+      },
+      "hvac_power_w": {
+        "mean": 226.32984374999998,
+        "std": 1105.9575574231071,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 25000.0,
+        "range": 25000.0
+      },
+      "hvac_cooling_power_kw": {
+        "mean": 0.6789893353174603,
+        "std": 3.317874890912751,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 75.0,
+        "range": 75.0
+      }
+    }
+  },
+  "Z3": {
+    "hvac_regression": {
+      "a": -36.784121013904745,
+      "b_T_out": 2.7450514959057206,
+      "c_occ": 79.72311301214074,
+      "resid_median": -36.29463991009735,
+      "resid_sigma": 14.191439143882594,
+      "r2": 0.051185168674817594,
+      "note": "R2 is low because HVAC operates in on/off mode. Use cop for F4 detection."
+    },
+    "hvac": {
+      "p_max_w": 5000.0,
+      "on_fraction": 0.24801587301587302,
+      "on_samples_used_for_cop": 1000,
+      "cop_median": 2.999907735702329,
+      "cop_sigma": 0.0017409145534499476,
+      "cop_p01": 2.9975244860617805,
+      "cop_p99": 3.002603413364189
+    },
+    "lighting": {
+      "on_power_w_median": 1500.0,
+      "on_power_w_sigma": 0.0,
+      "off_power_w_max": 0.0,
+      "on_fraction": 0.23809523809523808
+    },
+    "temperature": {
+      "median": 25.313,
+      "sigma": 1.7998763999999978,
+      "occupied_median": 24.094,
+      "unoccupied_median": 25.329
+    },
+    "occupancy": {
+      "occupied_fraction": 0.23809523809523808,
+      "person_count_max": 2
+    },
+    "stats": {
+      "temperature": {
+        "mean": 25.612649057539684,
+        "std": 1.6488115088807205,
+        "median": 25.313,
+        "mad_sigma": 1.7998763999999978,
+        "min": 22.008,
+        "max": 29.266,
+        "range": 7.257999999999999
+      },
+      "outdoor_temperature": {
+        "mean": 30.0,
+        "std": 3.5359810102414144,
+        "median": 30.0,
+        "mad_sigma": 5.242473600000002,
+        "min": 25.0,
+        "max": 35.0,
+        "range": 10.0
+      },
+      "person_count": {
+        "mean": 0.47619047619047616,
+        "std": 0.8519410740059076,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 2.0,
+        "range": 2.0
+      },
+      "light_power_w": {
+        "mean": 357.14285714285717,
+        "std": 638.9558055044307,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 1500.0,
+        "range": 1500.0
+      },
+      "hvac_power_w": {
+        "mean": 83.53081101190476,
+        "std": 326.2790847255758,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 5000.0,
+        "range": 5000.0
+      },
+      "hvac_cooling_power_kw": {
+        "mean": 0.25058854166666666,
+        "std": 0.9788439138535182,
+        "median": 0.0,
+        "mad_sigma": 0.0,
+        "min": 0.0,
+        "max": 15.0,
+        "range": 15.0
+      }
+    }
+  }
+}
