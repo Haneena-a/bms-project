@@ -47,7 +47,7 @@ def port_open(host, port):
 async def main():
     ip_cidr = detect_ip()
     host = ip_cidr.split("/")[0]
-    print(f"[1/5] عنوان الشبكة المستخدم: {ip_cidr}")
+    print(f"[1/5] Network address used: {ip_cidr}")
 
     if not os.path.exists(CSV):
         sys.exit(f"ما لقيت {CSV}. لازم يكون مجلد bacnet/ داخل جذر المشروع.")
@@ -66,7 +66,7 @@ async def main():
 
     broker = None
     if port_open("127.0.0.1", 1883):
-        print("[2/5] Mosquitto شغّال عندك على 1883، رح استخدمه")
+        print("[2/5] Mosquitto is already running on 1883, reusing it")
     else:
         from amqtt.broker import Broker
         broker = Broker({"listeners": {"default": {"type": "tcp", "bind": "127.0.0.1:1883"}}, "sys_interval": 0,
@@ -77,7 +77,7 @@ async def main():
 
     dev = subprocess.Popen([sys.executable, "-u", "bacnet_sim_device.py", "--ip", ip_cidr, "--port", "47809",
                             "--source", "mqtt"], cwd=HERE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print("[3/5] جهاز BACnet الافتراضي قيد التشغيل... (6 ثواني تجهيز)")
+    print("[3/5] Virtual BACnet device is starting up... (6s initialization)")
     await asyncio.sleep(6)
 
     rd = await asyncio.create_subprocess_exec(
@@ -85,7 +85,7 @@ async def main():
         "--target", f"{host}:47809", "--dry-run", "--interval", "0.2", "--cycles", "6",
         cwd=HERE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
     await asyncio.sleep(2)
-    print("[4/5] أرسل بيانات دعاء الحقيقية (حوالي 10 ثواني)...")
+    print("[4/5] Publishing Doaa's real dataset (approx. 10s)...")
     pub = await asyncio.create_subprocess_exec(sys.executable, "mqtt_publisher.py", "--input",
                                                os.path.join(work, "window.csv"), cwd=sim,
                                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -111,18 +111,18 @@ async def main():
             light[j["t"]] = j["kw"]
         elif topic.endswith("/Z1/env"):
             occ[j["t"]] = j["occ"]
-    print("\n[5/5] الخلاصة (المنطقة Z1، مكاتب):")
+    print("\n[5/5] Summary (Zone Z1, Offices):")
     if not light:
         print("   ما وصلت قراءات للقارئ. ارجعي للـ README قسم 'إذا ما اشتغل'.")
         return
     for t in sorted(light):
         when = datetime.fromtimestamp(t, timezone.utc).strftime("%H:%M UTC")
-        print(f"   {when}   إنارة = {light[t]:.1f} kW   إشغال = {occ.get(t, '?')} شخص")
+        print(f"   {when}   Lighting = {light[t]:.1f} kW   Occupancy = {occ.get(t, '?')} persons")
     fault = [t for t in sorted(light) if light[t] > 0 and occ.get(t) == 0]
     if fault:
         when = datetime.fromtimestamp(fault[0], timezone.utc).strftime("%H:%M UTC")
-        print(f"\n   ✅ العطل F1 ظهر عند {when}: الإنارة شغّالة والغرفة فاضية.")
-        print("      هاي القراءة مرّت: محاكي دعاء ← MQTT ← جهاز BACnet ← قارئ BAC0 (وحدتك).")
+        print(f"\n   ✅ Fault F1 detected at {when}: Lighting is ON while the room is unoccupied.")
+        print("      Pipeline verified: Doaa's Simulator -> MQTT -> BACnet Device -> BAC0 Reader.")
     else:
         print("\n   ما انرصد العطل بهالقراءات.")
 
